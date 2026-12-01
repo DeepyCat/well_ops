@@ -81,3 +81,16 @@ interface g0/0/0.99
 !
 interface g0/0/0
  no shutdown
+```
+* **Verifikace:** `show ip route`, `show ip interface brief`.
+
+---
+
+## 5. Důležité soubory v paměti zařízení (Cisco IOS)
+
+* **`vlan.dat` (uloženo ve `flash:`):** Databázový soubor obsahující informace o všech vytvořených normálních VLAN (`1–1005`) a nastavení VTP. *Pozor: Neukládá se do `startup-config`!*
+  * Smazání při resetu switche: `delete flash:vlan.dat` (nebo `delete vlan.dat`).
+* **`startup-config` / `config.text` (uloženo v `NVRAM` / `flash:`):** Konfigurační soubor, který se načítá při startu zařízení (`copy running-config startup-config`). Na switchích Catalyst je ve flash paměti uložen fyzicky pod názvem `config.text`.
+  * Kompletní reset do továrního nastavení: `erase startup-config` + `delete vlan.dat` + `reload`.
+* **`running-config` (uloženo v `RAM`):** Aktuálně běžící konfigurace v operační paměti. Při restartu bez uložení se ztratí.
+* **`<obraz-ios>.bin` (uloženo ve `flash:`):** Samotný operační systém Cisco IOS, který se spouští během 3. fáze bootování.
