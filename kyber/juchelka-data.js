@@ -2,6 +2,81 @@
 window.ZAPISNIK_DATA = {
   "zadani": [
     {
+      "id": "prg3cb69",
+      "title": "FGP-SOCIAL ENGINEERING TOOLKIT A GOPHISH",
+      "desc": "",
+      "done": false,
+      "links": [
+        {
+          "id": "c0fxe0f1",
+          "label": "FGP-SET",
+          "url": "https://tryhackme.com/room/mtaset-v01-00mu4",
+          "tasks": [
+            {
+              "id": "ifnu33bu",
+              "title": "Co je to phising útok?",
+              "note": "",
+              "items": [
+                {
+                  "id": "tlkdgxlb",
+                  "q": "Co útočník zfalšuje?",
+                  "a": "webovou stránku"
+                }
+              ]
+            },
+            {
+              "id": "82px9jow",
+              "title": "Phishing útok pomocí nástroje SET",
+              "note": "",
+              "items": [
+                {
+                  "id": "xr7lxdgw",
+                  "q": "Jakým příkazem spustíme nástroj SET?",
+                  "a": "setoolkit"
+                }
+              ]
+            },
+            {
+              "id": "a4ltacde",
+              "title": "Simulace reálného phishing útoku pomocí nástroje SET",
+              "note": "",
+              "items": [
+                {
+                  "id": "ouyeuoo2",
+                  "q": "Jaká je tajný kód na admin panelu MTA?",
+                  "a": "mta-je-cool"
+                }
+              ]
+            },
+            {
+              "id": "metmcdxh",
+              "title": "Získání přístupu k Windows počítači pomocí nástroje SET a sociálního inženýrství",
+              "note": "",
+              "items": [
+                {
+                  "id": "ue1kzg6c",
+                  "q": "Jakým příkazem můžeme získat přístup k živému záznamu z kamery oběti (v meterpreter relaci).",
+                  "a": "webcam_stream"
+                }
+              ]
+            },
+            {
+              "id": "5jyb4v53",
+              "title": "Jak se proti phisingu chránit?",
+              "note": "",
+              "items": [
+                {
+                  "id": "m1fgtvpl",
+                  "q": "Update me..",
+                  "a": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "lc27jaaq",
       "title": "FGP - Cyber Kill Chain",
       "desc": "Cyber Kill Chain je framework specificky navržený pro identifikaci a prevenci síťových útoků. Poskytuje náhled na systematické kroky, které útočníci podnikají v kyberprostoru za účelem přípravy a provedení kybernetického útoku.",
