@@ -73,6 +73,49 @@ window.ZAPISNIK_DATA = {
               ]
             }
           ]
+        },
+        {
+          "id": "93c3aki6",
+          "label": "FGP-Gophish",
+          "url": "https://tryhackme.com/room/mtatsgophish-v01-007u5",
+          "tasks": [
+            {
+              "id": "us3g67es",
+              "title": "Co je to phising útok?",
+              "note": "",
+              "items": [
+                {
+                  "id": "th8yo9hd",
+                  "q": "Co útočník zfalšuje?",
+                  "a": "webovou stránku"
+                }
+              ]
+            },
+            {
+              "id": "5f25bjb0",
+              "title": "Gophish",
+              "note": "",
+              "items": [
+                {
+                  "id": "ikn1bha3",
+                  "q": "Jak se jmenuje program, který použijeme na realizaci phisingové kampaně?",
+                  "a": "Gophish"
+                }
+              ]
+            },
+            {
+              "id": "h715yk9b",
+              "title": "Realizace phising útoku pomocí Gophish",
+              "note": "",
+              "items": [
+                {
+                  "id": "p6eoe6if",
+                  "q": "Jaký je tajný kód?",
+                  "a": "mta-je-cool"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
