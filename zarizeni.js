@@ -17,7 +17,7 @@ window.POVOLENA_ZARIZENI = [
   "ZAP-Y4672V", //pc doma muj
   "ZAP-5J6VQF", // WIN 11 - St
   //"ZAP-G3L6N7",
-  //"ZAP-5SFX5M", //skola_kybernetika
+  "ZAP-W5STMG", //skola_kybernetika
   //"ZAP-5SFX5M", //skola_kybernetika V504
   "ZAP-TCP2YQ", // skola_V2 T3
   "ZAP-LLAYVL",
