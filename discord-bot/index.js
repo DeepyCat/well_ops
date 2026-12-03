@@ -416,12 +416,18 @@ function formatCzechExamDate(ymdStr) {
 
 async function supabaseRest(pathWithQuery, options = {}) {
   const url = `${SUPABASE_URL}/rest/v1/${pathWithQuery}`;
+  const isJwtKey = SUPABASE_SERVICE_ROLE_KEY.split('.').length === 3 && SUPABASE_SERVICE_ROLE_KEY.startsWith('eyJ');
+  const baseHeaders = {
+    apikey: SUPABASE_SERVICE_ROLE_KEY,
+    'Content-Type': 'application/json'
+  };
+  if (isJwtKey) {
+    baseHeaders.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
+  }
   const res = await fetch(url, {
     method: options.method || 'GET',
     headers: {
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-      'Content-Type': 'application/json',
+      ...baseHeaders,
       ...(options.headers || {})
     },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined
