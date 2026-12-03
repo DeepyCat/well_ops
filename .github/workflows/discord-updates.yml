@@ -1,0 +1,31 @@
+name: Notify Discord about upd commits
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Send Discord update notifications
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_UPDATE_CHANNEL_ID: ${{ secrets.DISCORD_UPDATE_CHANNEL_ID || vars.DISCORD_UPDATE_CHANNEL_ID }}
+          DISCORD_UPDATE_ROLE_ID: ${{ secrets.DISCORD_UPDATE_ROLE_ID || vars.DISCORD_UPDATE_ROLE_ID }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          REPOSITORY: ${{ github.repository }}
+        run: node skripty/notify-discord-updates.mjs

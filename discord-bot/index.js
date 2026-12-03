@@ -7,7 +7,10 @@ const {
   EmbedBuilder,
   PermissionFlagsBits,
   AttachmentBuilder,
-  MessageFlags
+  MessageFlags,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle
 } = require('discord.js');
 const path = require('path');
 const fs = require('fs');
@@ -20,6 +23,7 @@ const GUILD_ID = process.env.GUILD_ID;
 const ANNOUNCEMENT_CHANNEL_ID = process.env.ANNOUNCEMENT_CHANNEL_ID;
 const DOCS_CHANNEL_ID = process.env.DOCS_CHANNEL_ID || '1567074623546196039';
 const PORTAL_URL = process.env.PORTAL_URL || 'https://deepycat.github.io/well_ops';
+const UPDATE_ROLE_ID = (process.env.UPDATE_ROLE_ID || '').trim();
 
 // Slozky pro ukladani prubeznych a dokoncenych dokumentaci
 const PENDING_DOCS_DIR = path.join(__dirname, 'pending_docs');
@@ -120,7 +124,12 @@ const commands = [
         .setName('modul')
         .setDescription('Cislo modulu (vychozi: 04)')
         .setRequired(false)
-    )
+    ),
+
+  new SlashCommandBuilder()
+    .setName('rozdat-update-roli')
+    .setDescription('Jednorazove prida roli pro update oznameni vsem stavajicim clenum serveru')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
 ].map(cmd => cmd.toJSON());
 
 // Inicializace Discord klienta s potrebnymi intenty pro cteni dokumentacnich priloh
@@ -204,7 +213,7 @@ function isUserAuthorized(interaction) {
 async function registerSlashCommands() {
   const rest = new REST({ version: '10' }).setToken(TOKEN);
   try {
-    console.log('Registruji slash prikazy (/novy-modul, /update, /moje-id, /posledni-dokumentace)...');
+    console.log('Registruji slash prikazy (/novy-modul, /update, /moje-id, /posledni-dokumentace, /rozdat-update-roli)...');
     if (GUILD_ID) {
       await rest.put(
         Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID),
@@ -236,12 +245,165 @@ client.once('clientReady', onReady);
 client.once('ready', onReady);
 
 // ------------------------------------------------------------
-// Zpracovani interakci (Slash prikazu)
+// Pomocne komponenty pro tlacitka odhlaseni / zapnuti updatu
+// ------------------------------------------------------------
+function buildUpdatePrefRow(isSubscribed) {
+  return new ActionRowBuilder().addComponents(
+    isSubscribed
+      ? new ButtonBuilder()
+          .setCustomId('updates_opt_out')
+          .setLabel('Nechci dostávat oznámení')
+          .setEmoji('🔕')
+          .setStyle(ButtonStyle.Secondary)
+      : new ButtonBuilder()
+          .setCustomId('updates_opt_in')
+          .setLabel('Znovu zapnout oznámení')
+          .setEmoji('🔔')
+          .setStyle(ButtonStyle.Success)
+  );
+}
+
+// Automaticke pridani update role novym clenum pri vstupu na server
+client.on('guildMemberAdd', async (member) => {
+  if (!UPDATE_ROLE_ID || !member || (member.user && member.user.bot)) return;
+  try {
+    if (!member.roles.cache.has(UPDATE_ROLE_ID)) {
+      await member.roles.add(UPDATE_ROLE_ID, 'Automaticke prideleni update role pri vstupu');
+    }
+  } catch (err) {
+    console.warn(`[UPDATES] Nepodarilo se pridat update roli novemu clenovi ${member.id}:`, err.message);
+  }
+});
+
+// ------------------------------------------------------------
+// Zpracovani interakci (Tlacitka + Slash prikazy)
 // ------------------------------------------------------------
 client.on('interactionCreate', async (interaction) => {
+  if (interaction.isButton()) {
+    const { customId } = interaction;
+    if (customId !== 'updates_opt_out' && customId !== 'updates_opt_in') return;
+
+    if (!UPDATE_ROLE_ID) {
+      return interaction.reply({
+        content: 'Role pro updaty není v konfiguraci bota nastavená (`UPDATE_ROLE_ID`). Kontaktuj správce.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+
+    if (!interaction.guild) {
+      return interaction.reply({
+        content: 'Toto tlačítko funguje pouze na Discord serveru.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+
+    try {
+      const member = await interaction.guild.members.fetch(interaction.user.id);
+      const hasRole = member.roles.cache.has(UPDATE_ROLE_ID);
+
+      if (customId === 'updates_opt_out') {
+        if (!hasRole) {
+          return interaction.reply({
+            content: 'Oznámení o updatech už máš vypnutá. Zprávy v kanálu dál uvidíš, jen ti nebudou cinkat.',
+            components: [buildUpdatePrefRow(false)],
+            flags: MessageFlags.Ephemeral
+          });
+        }
+        await member.roles.remove(UPDATE_ROLE_ID, 'Uživatel vypnul oznámení o updatech tlačítkem');
+        return interaction.reply({
+          content: '🔕 Oznámení vypnuta. Roli jsem ti odebral — zprávy o updatech v kanálu pořád uvidíš, jen ti už nebude cinkat ping.',
+          components: [buildUpdatePrefRow(false)],
+          flags: MessageFlags.Ephemeral
+        });
+      }
+
+      if (hasRole) {
+        return interaction.reply({
+          content: '🔔 Oznámení o updatech už máš zapnutá.',
+          components: [buildUpdatePrefRow(true)],
+          flags: MessageFlags.Ephemeral
+        });
+      }
+      await member.roles.add(UPDATE_ROLE_ID, 'Uživatel znovu zapnul oznámení o updatech tlačítkem');
+      return interaction.reply({
+        content: '🔔 Oznámení o updatech jsou znovu zapnutá!',
+        components: [buildUpdatePrefRow(true)],
+        flags: MessageFlags.Ephemeral
+      });
+    } catch (err) {
+      console.error('[UPDATES] Chyba pri uprave role pres tlacitko:', err);
+      return interaction.reply({
+        content: `Nepodařilo se upravit roli (${err.message}). Zkontroluj, že role bota je v nastavení serveru nad rolí pro updaty.`,
+        flags: MessageFlags.Ephemeral
+      });
+    }
+  }
+
   if (!interaction.isChatInputCommand()) return;
 
   const { commandName } = interaction;
+
+  // 0. Prikaz: /rozdat-update-roli
+  if (commandName === 'rozdat-update-roli') {
+    if (!isUserAuthorized(interaction)) {
+      return interaction.reply({
+        content: 'Nemáš oprávnění spustit hromadné přidělení role.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    if (!UPDATE_ROLE_ID) {
+      return interaction.reply({
+        content: 'V souboru `.env` chybí proměnná `UPDATE_ROLE_ID`.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    if (!interaction.guild) {
+      return interaction.reply({
+        content: 'Tento příkaz funguje pouze na serveru.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    try {
+      const members = await interaction.guild.members.fetch();
+      let added = 0;
+      let alreadyHas = 0;
+      let botsSkipped = 0;
+      let failed = 0;
+
+      for (const member of members.values()) {
+        if (member.user && member.user.bot) {
+          botsSkipped++;
+          continue;
+        }
+        if (member.roles.cache.has(UPDATE_ROLE_ID)) {
+          alreadyHas++;
+          continue;
+        }
+        try {
+          await member.roles.add(UPDATE_ROLE_ID, 'Jednorazove rozdeleni role pro update oznameni');
+          added++;
+        } catch (err) {
+          failed++;
+        }
+      }
+
+      return interaction.editReply({
+        content:
+          `Hotovo! Hromadné přidání role <@&${UPDATE_ROLE_ID}>:\n` +
+          `- Nově přidáno: **${added}** členům\n` +
+          `- Už roli mělo: **${alreadyHas}** členů\n` +
+          `- Přeskočeno botů: **${botsSkipped}**\n` +
+          `- Chyby oprávnění: **${failed}**`
+      });
+    } catch (err) {
+      return interaction.editReply({
+        content: `Chyba při načítání členů: ${err.message}`
+      });
+    }
+  }
 
   // 1. Prikaz: /moje-id
   if (commandName === 'moje-id') {
