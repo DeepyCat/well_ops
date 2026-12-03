@@ -24,6 +24,15 @@ const ANNOUNCEMENT_CHANNEL_ID = process.env.ANNOUNCEMENT_CHANNEL_ID;
 const DOCS_CHANNEL_ID = process.env.DOCS_CHANNEL_ID || '1567074623546196039';
 const PORTAL_URL = process.env.PORTAL_URL || 'https://deepycat.github.io/well_ops';
 const UPDATE_ROLE_ID = (process.env.UPDATE_ROLE_ID || '').trim();
+const UPDATE_CHANNEL_ID = (process.env.UPDATE_CHANNEL_ID || '').trim();
+const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://xtrykhppxqngfaqadypr.supabase.co').trim().replace(/\/+$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const EXAM_CHANNEL_ID = (process.env.EXAM_CHANNEL_ID || UPDATE_CHANNEL_ID || ANNOUNCEMENT_CHANNEL_ID || '').trim();
+const EXAM_ROLE_ID = (process.env.EXAM_ROLE_ID || '').trim();
+const EXAM_REMINDER_HOUR = Number.isFinite(Number(process.env.EXAM_REMINDER_HOUR))
+  ? Math.max(0, Math.min(23, Number(process.env.EXAM_REMINDER_HOUR)))
+  : 18;
+const EXAM_POLL_INTERVAL_MS = 60 * 1000;
 
 // Slozky pro ukladani prubeznych a dokoncenych dokumentaci
 const PENDING_DOCS_DIR = path.join(__dirname, 'pending_docs');
@@ -128,8 +137,64 @@ const commands = [
 
   new SlashCommandBuilder()
     .setName('rozdat-update-roli')
-    .setDescription('Jednorazove prida roli pro update oznameni vsem stavajicim clenum serveru')
+    .setDescription('Jednorazove prida roli pro oznameni vsem stavajicim clenum serveru')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .addStringOption(option =>
+      option
+        .setName('cil')
+        .setDescription('Kterou roli rozdat (vychozi: update role)')
+        .setRequired(false)
+        .addChoices(
+          { name: 'Update oznámení', value: 'updates' },
+          { name: 'Písemky', value: 'exams' },
+          { name: 'Obě role', value: 'both' }
+        )
+    ),
+
+  new SlashCommandBuilder()
+    .setName('pisemka')
+    .setDescription('Prida novou pisemku do Supabase a hned ji oznami na Discord i web')
+    .setDefaultMemberPermissions(PermissionFlagsBits.SendMessages)
+    .addStringOption(option =>
+      option
+        .setName('predmet')
+        .setDescription('Predmet (napr. OPS, PRG, CJ, AJ, EKO)')
+        .setRequired(true)
+    )
+    .addStringOption(option =>
+      option
+        .setName('datum')
+        .setDescription('Datum pisemky (napr. 12.12. nebo 2026-12-12)')
+        .setRequired(true)
+    )
+    .addStringOption(option =>
+      option
+        .setName('tema')
+        .setDescription('Tema nebo latka pisemky')
+        .setRequired(true)
+    )
+    .addStringOption(option =>
+      option
+        .setName('poznamka')
+        .setDescription('Volitelna poznamka (napr. 2. hodina, ucebna 14)')
+        .setRequired(false)
+    ),
+
+  new SlashCommandBuilder()
+    .setName('pisemky')
+    .setDescription('Zobrazi prehled nadchazejicich pisemek ze Supabase')
+    .setDefaultMemberPermissions(PermissionFlagsBits.SendMessages),
+
+  new SlashCommandBuilder()
+    .setName('smazat-pisemku')
+    .setDescription('Smaze pisemku ze Supabase podle jejiho ID (viz /pisemky)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.SendMessages)
+    .addIntegerOption(option =>
+      option
+        .setName('id')
+        .setDescription('ID pisemky z vypisu /pisemky')
+        .setRequired(true)
+    )
 ].map(cmd => cmd.toJSON());
 
 // Inicializace Discord klienta s potrebnymi intenty pro cteni dokumentacnich priloh
@@ -213,7 +278,7 @@ function isUserAuthorized(interaction) {
 async function registerSlashCommands() {
   const rest = new REST({ version: '10' }).setToken(TOKEN);
   try {
-    console.log('Registruji slash prikazy (/novy-modul, /update, /moje-id, /posledni-dokumentace, /rozdat-update-roli)...');
+    console.log('Registruji slash prikazy (/novy-modul, /update, /moje-id, /posledni-dokumentace, /rozdat-update-roli, /pisemka, /pisemky, /smazat-pisemku)...');
     if (GUILD_ID) {
       await rest.put(
         Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID),
@@ -239,39 +304,249 @@ async function onReady() {
   console.log(`Bot je prihlasen jako: ${client.user.tag}`);
   await registerSlashCommands();
   await backfillRecentDocs();
+  startExamScheduler();
 }
 
 client.once('clientReady', onReady);
 client.once('ready', onReady);
 
 // ------------------------------------------------------------
-// Pomocne komponenty pro tlacitka odhlaseni / zapnuti updatu
+// Pomocne komponenty pro tlacitka odhlaseni / zapnuti roli
 // ------------------------------------------------------------
-function buildUpdatePrefRow(isSubscribed) {
+const ROLE_PREFS = {
+  updates: { roleId: UPDATE_ROLE_ID, outId: 'updates_opt_out', inId: 'updates_opt_in', label: 'o updatech', envName: 'UPDATE_ROLE_ID' },
+  exams:   { roleId: EXAM_ROLE_ID,   outId: 'exams_opt_out',   inId: 'exams_opt_in',   label: 'o písemkách', envName: 'EXAM_ROLE_ID' }
+};
+
+function buildPrefRow(kind, isSubscribed) {
+  const cfg = ROLE_PREFS[kind] || ROLE_PREFS.updates;
   return new ActionRowBuilder().addComponents(
     isSubscribed
       ? new ButtonBuilder()
-          .setCustomId('updates_opt_out')
+          .setCustomId(cfg.outId)
           .setLabel('Nechci dostávat oznámení')
           .setEmoji('🔕')
           .setStyle(ButtonStyle.Secondary)
       : new ButtonBuilder()
-          .setCustomId('updates_opt_in')
+          .setCustomId(cfg.inId)
           .setLabel('Znovu zapnout oznámení')
           .setEmoji('🔔')
           .setStyle(ButtonStyle.Success)
   );
 }
 
-// Automaticke pridani update role novym clenum pri vstupu na server
-client.on('guildMemberAdd', async (member) => {
-  if (!UPDATE_ROLE_ID || !member || (member.user && member.user.bot)) return;
+// ------------------------------------------------------------
+// Supabase helpery + automaticke oznamovani a pripominky pisemek
+// ------------------------------------------------------------
+function isSupabaseExamSyncEnabled() {
+  return Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function getPragueNowParts(now = new Date()) {
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Prague',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(now)) {
+    parts[p.type] = p.value;
+  }
+  const y = Number(parts.year);
+  const m = Number(parts.month);
+  const d = Number(parts.day);
+  const hour = Number(parts.hour === '24' ? '0' : parts.hour);
+  const today = `${parts.year}-${parts.month}-${parts.day}`;
+  const tomUtc = new Date(Date.UTC(y, m - 1, d + 1));
+  const tomorrow = tomUtc.toISOString().slice(0, 10);
+  return { today, tomorrow, hour };
+}
+
+function parseCzechExamDate(rawInput, now = new Date()) {
+  const clean = String(rawInput || '').trim();
+  if (!clean) return null;
+
+  let y, m, d;
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const czechMatch = clean.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})?$/);
+  if (isoMatch) {
+    y = Number(isoMatch[1]);
+    m = Number(isoMatch[2]);
+    d = Number(isoMatch[3]);
+  } else if (czechMatch) {
+    d = Number(czechMatch[1]);
+    m = Number(czechMatch[2]);
+    if (czechMatch[3]) {
+      y = Number(czechMatch[3]);
+    } else {
+      const pragueToday = getPragueNowParts(now).today;
+      const curYear = Number(pragueToday.slice(0, 4));
+      y = curYear;
+      const candidate = `${curYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const diffDays = (Date.parse(candidate) - Date.parse(pragueToday)) / 86400000;
+      if (diffDays < -30) y = curYear + 1;
+    }
+  } else {
+    return null;
+  }
+
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
+    return null;
+  }
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function formatCzechExamDate(ymdStr) {
+  const m = String(ymdStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(ymdStr || '');
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
+  return new Intl.DateTimeFormat('cs-CZ', {
+    timeZone: 'Europe/Prague',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(d);
+}
+
+async function supabaseRest(pathWithQuery, options = {}) {
+  const url = `${SUPABASE_URL}/rest/v1/${pathWithQuery}`;
+  const res = await fetch(url, {
+    method: options.method || 'GET',
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Supabase REST (${res.status}): ${text}`);
+  }
+  return text ? JSON.parse(text) : null;
+}
+
+function buildExamMessagePayload(exam, isReminder = false) {
+  const formattedDate = formatCzechExamDate(exam.exam_date);
+  const embed = new EmbedBuilder()
+    .setColor(isReminder ? 0xf59e0b : 0xef4444)
+    .setTitle(isReminder ? `⏰ Připomínka: Zítra písemka z ${exam.subject}!` : `📝 Nová písemka: ${exam.subject}`)
+    .setURL(PORTAL_URL)
+    .addFields(
+      { name: 'Datum', value: formattedDate, inline: true },
+      { name: 'Téma', value: String(exam.topic || '-').slice(0, 1000), inline: true }
+    )
+    .setFooter({ text: `ID písemky: ${exam.id ?? '-'} · OPS Portál` })
+    .setTimestamp();
+
+  if (exam.note && String(exam.note).trim()) {
+    embed.addFields({ name: 'Poznámka', value: String(exam.note).trim().slice(0, 1000), inline: false });
+  }
+  if (exam.created_by && String(exam.created_by).trim()) {
+    embed.addFields({ name: 'Zadal', value: String(exam.created_by).trim().slice(0, 80), inline: true });
+  }
+
+  const pingRoleId = EXAM_ROLE_ID || '';
+  const prefKind = pingRoleId && pingRoleId === UPDATE_ROLE_ID ? 'updates' : 'exams';
+  const payload = {
+    embeds: [embed],
+    allowedMentions: { parse: [], roles: pingRoleId ? [pingRoleId] : [] }
+  };
+
+  if (pingRoleId) {
+    payload.content = `<@&${pingRoleId}>`;
+    payload.components = [buildPrefRow(prefKind, true)];
+  }
+  return payload;
+}
+
+let isExamSyncRunning = false;
+async function syncSupabaseExams() {
+  if (!isSupabaseExamSyncEnabled() || !EXAM_CHANNEL_ID || isExamSyncRunning) return;
+  isExamSyncRunning = true;
   try {
-    if (!member.roles.cache.has(UPDATE_ROLE_ID)) {
-      await member.roles.add(UPDATE_ROLE_ID, 'Automaticke prideleni update role pri vstupu');
+    let channel;
+    try {
+      channel = await client.channels.fetch(EXAM_CHANNEL_ID);
+    } catch (err) {
+      return;
+    }
+    if (!channel || !channel.isTextBased()) return;
+
+    // 1. Nove neoznamene pisemky (napr. pridane pres ChatGPT Supabase plugin)
+    const unannounced = await supabaseRest(
+      'exams?announced_at=is.null&order=exam_date.asc,id.asc&limit=10'
+    );
+    if (Array.isArray(unannounced)) {
+      for (const exam of unannounced) {
+        await channel.send(buildExamMessagePayload(exam, false));
+        await supabaseRest(`exams?id=eq.${encodeURIComponent(exam.id)}`, {
+          method: 'PATCH',
+          body: { announced_at: new Date().toISOString() }
+        });
+        console.log(`[EXAMS] Oznamena nova pisemka #${exam.id}: ${exam.subject} (${exam.exam_date})`);
+      }
+    }
+
+    // 2. Automaticka pripominka den predem (od EXAM_REMINDER_HOUR v Europe/Prague)
+    const { tomorrow, hour } = getPragueNowParts();
+    if (hour >= EXAM_REMINDER_HOUR) {
+      const toRemind = await supabaseRest(
+        `exams?exam_date=eq.${tomorrow}&reminded_at=is.null&order=id.asc&limit=10`
+      );
+      if (Array.isArray(toRemind)) {
+        for (const exam of toRemind) {
+          await channel.send(buildExamMessagePayload(exam, true));
+          await supabaseRest(`exams?id=eq.${encodeURIComponent(exam.id)}`, {
+            method: 'PATCH',
+            body: { reminded_at: new Date().toISOString() }
+          });
+          console.log(`[EXAMS] Odeslana pripominka na zitra #${exam.id}: ${exam.subject}`);
+        }
+      }
     }
   } catch (err) {
-    console.warn(`[UPDATES] Nepodarilo se pridat update roli novemu clenovi ${member.id}:`, err.message);
+    console.warn('[EXAMS] Chyba pri synchronizaci pisemek ze Supabase:', err.message);
+  } finally {
+    isExamSyncRunning = false;
+  }
+}
+
+let examSchedulerTimer = null;
+function startExamScheduler() {
+  if (examSchedulerTimer) return;
+  if (!isSupabaseExamSyncEnabled()) {
+    console.log('[EXAMS] SUPABASE_SERVICE_ROLE_KEY neni nastaven — hlidani pisemek je vypnute.');
+    return;
+  }
+  if (!EXAM_CHANNEL_ID) {
+    console.log('[EXAMS] EXAM_CHANNEL_ID / UPDATE_CHANNEL_ID neni nastaven — hlidani pisemek je vypnute.');
+    return;
+  }
+  console.log(`[EXAMS] Spoustim synchronizaci pisemek ze Supabase (kanal: ${EXAM_CHANNEL_ID}, pripominka v ${EXAM_REMINDER_HOUR}:00 Europe/Prague).`);
+  syncSupabaseExams();
+  examSchedulerTimer = setInterval(syncSupabaseExams, EXAM_POLL_INTERVAL_MS);
+}
+
+// Automaticke pridani roli novym clenum pri vstupu na server
+client.on('guildMemberAdd', async (member) => {
+  if (!member || (member.user && member.user.bot)) return;
+  const rolesToAdd = [UPDATE_ROLE_ID, EXAM_ROLE_ID].filter((id, idx, arr) => id && arr.indexOf(id) === idx);
+  for (const roleId of rolesToAdd) {
+    try {
+      if (!member.roles.cache.has(roleId)) {
+        await member.roles.add(roleId, 'Automaticke prideleni oznamovaci role pri vstupu');
+      }
+    } catch (err) {
+      console.warn(`[ROLES] Nepodarilo se pridat roli ${roleId} novemu clenovi ${member.id}:`, err.message);
+    }
   }
 });
 
@@ -281,11 +556,19 @@ client.on('guildMemberAdd', async (member) => {
 client.on('interactionCreate', async (interaction) => {
   if (interaction.isButton()) {
     const { customId } = interaction;
-    if (customId !== 'updates_opt_out' && customId !== 'updates_opt_in') return;
+    let prefKind = null;
+    let wantsSubscribe = false;
 
-    if (!UPDATE_ROLE_ID) {
+    for (const [kind, cfg] of Object.entries(ROLE_PREFS)) {
+      if (customId === cfg.outId) { prefKind = kind; wantsSubscribe = false; break; }
+      if (customId === cfg.inId) { prefKind = kind; wantsSubscribe = true; break; }
+    }
+    if (!prefKind) return;
+
+    const cfg = ROLE_PREFS[prefKind];
+    if (!cfg.roleId) {
       return interaction.reply({
-        content: 'Role pro updaty není v konfiguraci bota nastavená (`UPDATE_ROLE_ID`). Kontaktuj správce.',
+        content: `Role ${cfg.label} není v konfiguraci bota nastavená (\`${cfg.envName}\`). Kontaktuj správce.`,
         flags: MessageFlags.Ephemeral
       });
     }
@@ -299,41 +582,41 @@ client.on('interactionCreate', async (interaction) => {
 
     try {
       const member = await interaction.guild.members.fetch(interaction.user.id);
-      const hasRole = member.roles.cache.has(UPDATE_ROLE_ID);
+      const hasRole = member.roles.cache.has(cfg.roleId);
 
-      if (customId === 'updates_opt_out') {
+      if (!wantsSubscribe) {
         if (!hasRole) {
           return interaction.reply({
-            content: 'Oznámení o updatech už máš vypnutá. Zprávy v kanálu dál uvidíš, jen ti nebudou cinkat.',
-            components: [buildUpdatePrefRow(false)],
+            content: `Oznámení ${cfg.label} už máš vypnutá. Zprávy v kanálu dál uvidíš, jen ti nebudou cinkat.`,
+            components: [buildPrefRow(prefKind, false)],
             flags: MessageFlags.Ephemeral
           });
         }
-        await member.roles.remove(UPDATE_ROLE_ID, 'Uživatel vypnul oznámení o updatech tlačítkem');
+        await member.roles.remove(cfg.roleId, `Uživatel vypnul oznámení ${cfg.label} tlačítkem`);
         return interaction.reply({
-          content: '🔕 Oznámení vypnuta. Roli jsem ti odebral — zprávy o updatech v kanálu pořád uvidíš, jen ti už nebude cinkat ping.',
-          components: [buildUpdatePrefRow(false)],
+          content: `🔕 Oznámení ${cfg.label} vypnuta. Roli jsem ti odebral — zprávy v kanálu pořád uvidíš, jen ti už nebude cinkat ping.`,
+          components: [buildPrefRow(prefKind, false)],
           flags: MessageFlags.Ephemeral
         });
       }
 
       if (hasRole) {
         return interaction.reply({
-          content: '🔔 Oznámení o updatech už máš zapnutá.',
-          components: [buildUpdatePrefRow(true)],
+          content: `🔔 Oznámení ${cfg.label} už máš zapnutá.`,
+          components: [buildPrefRow(prefKind, true)],
           flags: MessageFlags.Ephemeral
         });
       }
-      await member.roles.add(UPDATE_ROLE_ID, 'Uživatel znovu zapnul oznámení o updatech tlačítkem');
+      await member.roles.add(cfg.roleId, `Uživatel znovu zapnul oznámení ${cfg.label} tlačítkem`);
       return interaction.reply({
-        content: '🔔 Oznámení o updatech jsou znovu zapnutá!',
-        components: [buildUpdatePrefRow(true)],
+        content: `🔔 Oznámení ${cfg.label} jsou znovu zapnutá!`,
+        components: [buildPrefRow(prefKind, true)],
         flags: MessageFlags.Ephemeral
       });
     } catch (err) {
-      console.error('[UPDATES] Chyba pri uprave role pres tlacitko:', err);
+      console.error('[ROLES] Chyba pri uprave role pres tlacitko:', err);
       return interaction.reply({
-        content: `Nepodařilo se upravit roli (${err.message}). Zkontroluj, že role bota je v nastavení serveru nad rolí pro updaty.`,
+        content: `Nepodařilo se upravit roli (${err.message}). Zkontroluj, že role bota je v nastavení serveru nad cílovou rolí.`,
         flags: MessageFlags.Ephemeral
       });
     }
@@ -351,9 +634,14 @@ client.on('interactionCreate', async (interaction) => {
         flags: MessageFlags.Ephemeral
       });
     }
-    if (!UPDATE_ROLE_ID) {
+    const targetChoice = interaction.options.getString('cil') || 'updates';
+    const roleIds = [];
+    if ((targetChoice === 'updates' || targetChoice === 'both') && UPDATE_ROLE_ID) roleIds.push(UPDATE_ROLE_ID);
+    if ((targetChoice === 'exams' || targetChoice === 'both') && EXAM_ROLE_ID && !roleIds.includes(EXAM_ROLE_ID)) roleIds.push(EXAM_ROLE_ID);
+
+    if (roleIds.length === 0) {
       return interaction.reply({
-        content: 'V souboru `.env` chybí proměnná `UPDATE_ROLE_ID`.',
+        content: 'V souboru `.env` chybí příslušná proměnná (`UPDATE_ROLE_ID` / `EXAM_ROLE_ID`).',
         flags: MessageFlags.Ephemeral
       });
     }
@@ -378,12 +666,15 @@ client.on('interactionCreate', async (interaction) => {
           botsSkipped++;
           continue;
         }
-        if (member.roles.cache.has(UPDATE_ROLE_ID)) {
+        const missing = roleIds.filter(rid => !member.roles.cache.has(rid));
+        if (missing.length === 0) {
           alreadyHas++;
           continue;
         }
         try {
-          await member.roles.add(UPDATE_ROLE_ID, 'Jednorazove rozdeleni role pro update oznameni');
+          for (const rid of missing) {
+            await member.roles.add(rid, 'Jednorazove rozdeleni oznamovaci role');
+          }
           added++;
         } catch (err) {
           failed++;
@@ -392,7 +683,7 @@ client.on('interactionCreate', async (interaction) => {
 
       return interaction.editReply({
         content:
-          `Hotovo! Hromadné přidání role <@&${UPDATE_ROLE_ID}>:\n` +
+          `Hotovo! Hromadné přidání (${roleIds.map(r => `<@&${r}>`).join(', ')}):\n` +
           `- Nově přidáno: **${added}** členům\n` +
           `- Už roli mělo: **${alreadyHas}** členů\n` +
           `- Přeskočeno botů: **${botsSkipped}**\n` +
@@ -401,6 +692,139 @@ client.on('interactionCreate', async (interaction) => {
     } catch (err) {
       return interaction.editReply({
         content: `Chyba při načítání členů: ${err.message}`
+      });
+    }
+  }
+
+  // 0b. Prikaz: /pisemky (pro vsechny)
+  if (commandName === 'pisemky') {
+    if (!isSupabaseExamSyncEnabled()) {
+      return interaction.reply({
+        content: 'Napojení písemek na Supabase zatím není na botovi nastavené (`SUPABASE_SERVICE_ROLE_KEY`).',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    try {
+      const { today } = getPragueNowParts();
+      const rows = await supabaseRest(
+        `exams?exam_date=gte.${today}&order=exam_date.asc,id.asc&limit=15`
+      );
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return interaction.reply({
+          content: 'Žádné nadcházející písemky teď nejsou naplánované.',
+          flags: MessageFlags.Ephemeral
+        });
+      }
+      const lines = rows.map(r => {
+        const noteStr = r.note ? ` · _${r.note}_` : '';
+        return `• **${formatCzechExamDate(r.exam_date)}** — **${r.subject}**: ${r.topic}${noteStr} *(ID: ${r.id})*`;
+      });
+      return interaction.reply({
+        content: `**Nadcházející písemky:**\n${lines.join('\n')}`.slice(0, 1950),
+        flags: MessageFlags.Ephemeral
+      });
+    } catch (err) {
+      return interaction.reply({
+        content: `Nepodařilo se načíst písemky: ${err.message}`,
+        flags: MessageFlags.Ephemeral
+      });
+    }
+  }
+
+  // 0c. Prikaz: /pisemka (pro opravnene)
+  if (commandName === 'pisemka') {
+    if (!isUserAuthorized(interaction)) {
+      return interaction.reply({
+        content: 'Nemáš oprávnění přidávat písemky.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    if (!isSupabaseExamSyncEnabled()) {
+      return interaction.reply({
+        content: 'V souboru `.env` chybí `SUPABASE_SERVICE_ROLE_KEY`.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    const subject = interaction.options.getString('predmet').trim().slice(0, 60);
+    const rawDate = interaction.options.getString('datum').trim();
+    const topic = interaction.options.getString('tema').trim().slice(0, 300);
+    const note = (interaction.options.getString('poznamka') || '').trim().slice(0, 200);
+    const examDate = parseCzechExamDate(rawDate);
+
+    if (!examDate) {
+      return interaction.reply({
+        content: `Neplatné datum \`${rawDate}\`. Zadej ho např. jako \`12.12.\` nebo \`2026-12-12\`.`,
+        flags: MessageFlags.Ephemeral
+      });
+    }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      const insertedRows = await supabaseRest('exams', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: {
+          exam_date: examDate,
+          subject,
+          topic,
+          note,
+          created_by: interaction.user.username,
+          announced_at: EXAM_CHANNEL_ID ? new Date().toISOString() : null
+        }
+      });
+      const created = Array.isArray(insertedRows) ? insertedRows[0] : insertedRows;
+
+      if (EXAM_CHANNEL_ID && created) {
+        const ch = await client.channels.fetch(EXAM_CHANNEL_ID).catch(() => null);
+        if (ch && ch.isTextBased()) {
+          await ch.send(buildExamMessagePayload(created, false));
+        }
+      }
+
+      return interaction.editReply({
+        content: `Písemka uložena do Supabase a zveřejněna: **${subject}** (${formatCzechExamDate(examDate)}) — ${topic} *(ID: ${created ? created.id : '?'})*`
+      });
+    } catch (err) {
+      return interaction.editReply({
+        content: `Chyba při ukládání písemky: ${err.message}`
+      });
+    }
+  }
+
+  // 0d. Prikaz: /smazat-pisemku (pro opravnene)
+  if (commandName === 'smazat-pisemku') {
+    if (!isUserAuthorized(interaction)) {
+      return interaction.reply({
+        content: 'Nemáš oprávnění mazat písemky.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    if (!isSupabaseExamSyncEnabled()) {
+      return interaction.reply({
+        content: 'V souboru `.env` chybí `SUPABASE_SERVICE_ROLE_KEY`.',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    const id = interaction.options.getInteger('id');
+    try {
+      const deleted = await supabaseRest(`exams?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' }
+      });
+      if (!Array.isArray(deleted) || deleted.length === 0) {
+        return interaction.reply({
+          content: `Písemka s ID \`${id}\` nebyla v Supabase nalezena.`,
+          flags: MessageFlags.Ephemeral
+        });
+      }
+      return interaction.reply({
+        content: `Smazána písemka #${id}: **${deleted[0].subject}** (${deleted[0].exam_date} — ${deleted[0].topic}).`,
+        flags: MessageFlags.Ephemeral
+      });
+    } catch (err) {
+      return interaction.reply({
+        content: `Chyba při mazání písemky: ${err.message}`,
+        flags: MessageFlags.Ephemeral
       });
     }
   }

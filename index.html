@@ -771,6 +771,7 @@
     const todayD = new Date();
     let view = new Date(todayD.getFullYear(), todayD.getMonth(), 1);
     let selected = ymd(todayD);
+    let remoteExams = [];
 
     document.getElementById('cal-x').innerHTML = icon('close', 18);
     document.getElementById('cal-prev').innerHTML = icon('chevleft', 18);
@@ -781,12 +782,13 @@
         document.getElementById('cal-month').textContent =
             new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric' }).format(view);
 
+        const allEvents = [...EVENTS, ...remoteExams];
         const dows = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
         let h = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
         const first = (view.getDay() + 6) % 7;                       // pondělí = 0
         const start = new Date(view.getFullYear(), view.getMonth(), 1 - first);
         const todayKey = ymd(todayD);
-        const withEv = new Set(EVENTS.map(e => e.date));
+        const withEv = new Set(allEvents.map(e => e.date));
         for (let i = 0; i < 42; i++) {
             const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
             const k = ymd(d);
@@ -802,10 +804,31 @@
         const [y, m, dd] = selected.split('-').map(Number);
         document.getElementById('cal-sel-title').textContent =
             new Intl.DateTimeFormat('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, dd));
-        const evs = EVENTS.filter(e => e.date === selected);
+        const evs = allEvents.filter(e => e.date === selected);
         document.getElementById('cal-events').innerHTML = evs.length
             ? evs.map(e => `<div class="cal-ev"><b>${esc(e.title)}</b>${e.sub ? `<span>${esc(e.sub)}</span>` : ''}</div>`).join('')
             : '<div class="cal-none">Žádné události.</div>';
+    }
+
+    async function loadRemoteExams() {
+        const sbUrl = 'https://xtrykhppxqngfaqadypr.supabase.co';
+        const sbAnon = 'sb_publishable_mTi5-8yRt7OqqLW5axZK8g_2lmsZCIO';
+        try {
+            const res = await fetch(`${sbUrl}/rest/v1/exams?select=exam_date,subject,topic,note&order=exam_date.asc`, {
+                headers: { apikey: sbAnon, Authorization: `Bearer ${sbAnon}` }
+            });
+            if (!res.ok) return;
+            const rows = await res.json();
+            if (!Array.isArray(rows)) return;
+            remoteExams = rows
+                .filter(r => r && r.exam_date && r.topic)
+                .map(r => ({
+                    date: String(r.exam_date).slice(0, 10),
+                    title: r.subject ? `${r.subject}: ${r.topic}` : r.topic,
+                    sub: r.note || ''
+                }));
+            renderCal();
+        } catch (e) {}
     }
 
     const openCal = o => {
@@ -839,6 +862,7 @@
     updateMode();
     render();
     renderCal();
+    loadRemoteExams();
 })();
 </script>
 
