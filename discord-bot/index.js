@@ -153,7 +153,7 @@ const commands = [
 
   new SlashCommandBuilder()
     .setName('pisemka')
-    .setDescription('Prida novou pisemku do Supabase a hned ji oznami na Discord i web')
+    .setDescription('Prida novou pisemku do Supabase a kalendare (oznameni prijde den predem)')
     .setDefaultMemberPermissions(PermissionFlagsBits.SendMessages)
     .addStringOption(option =>
       option
@@ -439,11 +439,11 @@ async function supabaseRest(pathWithQuery, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-function buildExamMessagePayload(exam, isReminder = false) {
+function buildExamMessagePayload(exam) {
   const formattedDate = formatCzechExamDate(exam.exam_date);
   const embed = new EmbedBuilder()
-    .setColor(isReminder ? 0xf59e0b : 0xef4444)
-    .setTitle(isReminder ? `⏰ Připomínka: Zítra písemka z ${exam.subject}!` : `📝 Nová písemka: ${exam.subject}`)
+    .setColor(0xf59e0b)
+    .setTitle(`⏰ Připomínka: Zítra písemka z ${exam.subject}!`)
     .setURL(PORTAL_URL)
     .addFields(
       { name: 'Datum', value: formattedDate, inline: true },
@@ -478,6 +478,9 @@ async function syncSupabaseExams() {
   if (!isSupabaseExamSyncEnabled() || !EXAM_CHANNEL_ID || isExamSyncRunning) return;
   isExamSyncRunning = true;
   try {
+    const { tomorrow, hour } = getPragueNowParts();
+    if (hour < EXAM_REMINDER_HOUR) return;
+
     let channel;
     try {
       channel = await client.channels.fetch(EXAM_CHANNEL_ID);
@@ -486,36 +489,18 @@ async function syncSupabaseExams() {
     }
     if (!channel || !channel.isTextBased()) return;
 
-    // 1. Nove neoznamene pisemky (napr. pridane pres ChatGPT Supabase plugin)
-    const unannounced = await supabaseRest(
-      'exams?announced_at=is.null&order=exam_date.asc,id.asc&limit=10'
+    // Automaticka pripominka den predem (od EXAM_REMINDER_HOUR v Europe/Prague)
+    const toRemind = await supabaseRest(
+      `exams?exam_date=eq.${tomorrow}&reminded_at=is.null&order=id.asc&limit=10`
     );
-    if (Array.isArray(unannounced)) {
-      for (const exam of unannounced) {
-        await channel.send(buildExamMessagePayload(exam, false));
+    if (Array.isArray(toRemind)) {
+      for (const exam of toRemind) {
+        await channel.send(buildExamMessagePayload(exam));
         await supabaseRest(`exams?id=eq.${encodeURIComponent(exam.id)}`, {
           method: 'PATCH',
-          body: { announced_at: new Date().toISOString() }
+          body: { reminded_at: new Date().toISOString() }
         });
-        console.log(`[EXAMS] Oznamena nova pisemka #${exam.id}: ${exam.subject} (${exam.exam_date})`);
-      }
-    }
-
-    // 2. Automaticka pripominka den predem (od EXAM_REMINDER_HOUR v Europe/Prague)
-    const { tomorrow, hour } = getPragueNowParts();
-    if (hour >= EXAM_REMINDER_HOUR) {
-      const toRemind = await supabaseRest(
-        `exams?exam_date=eq.${tomorrow}&reminded_at=is.null&order=id.asc&limit=10`
-      );
-      if (Array.isArray(toRemind)) {
-        for (const exam of toRemind) {
-          await channel.send(buildExamMessagePayload(exam, true));
-          await supabaseRest(`exams?id=eq.${encodeURIComponent(exam.id)}`, {
-            method: 'PATCH',
-            body: { reminded_at: new Date().toISOString() }
-          });
-          console.log(`[EXAMS] Odeslana pripominka na zitra #${exam.id}: ${exam.subject}`);
-        }
+        console.log(`[EXAMS] Odeslana pripominka na zitra #${exam.id}: ${exam.subject}`);
       }
     }
   } catch (err) {
@@ -774,21 +759,13 @@ client.on('interactionCreate', async (interaction) => {
           subject,
           topic,
           note,
-          created_by: interaction.user.username,
-          announced_at: EXAM_CHANNEL_ID ? new Date().toISOString() : null
+          created_by: interaction.user.username
         }
       });
       const created = Array.isArray(insertedRows) ? insertedRows[0] : insertedRows;
 
-      if (EXAM_CHANNEL_ID && created) {
-        const ch = await client.channels.fetch(EXAM_CHANNEL_ID).catch(() => null);
-        if (ch && ch.isTextBased()) {
-          await ch.send(buildExamMessagePayload(created, false));
-        }
-      }
-
       return interaction.editReply({
-        content: `Písemka uložena do Supabase a zveřejněna: **${subject}** (${formatCzechExamDate(examDate)}) — ${topic} *(ID: ${created ? created.id : '?'})*`
+        content: `Písemka uložena do Supabase a Kalendáře: **${subject}** (${formatCzechExamDate(examDate)}) — ${topic} *(ID: ${created ? created.id : '?'})*. Oznámení na Discord přijde den předem v **${EXAM_REMINDER_HOUR}:00**.`
       });
     } catch (err) {
       return interaction.editReply({
