@@ -235,9 +235,9 @@
         }
         .game:hover { transform: translateY(-3px); border-color: rgba(239,68,68,.55); }
         .game-cover {
-            height: 112px;
-            background-size: cover; background-position: center;
-            background-color: var(--surface-2);
+            height: 168px;
+            background-size: contain; background-repeat: no-repeat; background-position: center;
+            background-color: #141417;
             display: grid; place-items: center; color: #ff8585;
             border-bottom: 1px solid var(--border);
         }
@@ -350,7 +350,7 @@
             .games { grid-template-columns: 1fr; gap: 10px; }
             .game { flex-direction: row; }
             .game:hover { transform: none; }
-            .game-cover { width: 112px; height: auto; min-height: 84px; flex: none; border-bottom: 0; border-right: 1px solid var(--border); }
+            .game-cover { width: 112px; height: auto; min-height: 84px; flex: none; border-bottom: 0; border-right: 1px solid var(--border); background-size: cover; }
             .game-body { display: flex; flex-direction: column; justify-content: center; }
             .cal-tab { padding: 12px 8px; }
             .mode-btn span { display: none; }
@@ -548,7 +548,7 @@
         { title: 'Juchelka Dash',     href: 'hry/gd/index.html',         icon: 'gamepad', sub: 'Geometry Dash styl',  cover: 'hry/gd/assets/juchelkaD.png' },
         { title: 'Juchelka Hero',     href: 'hry/stratagem/index.html',  icon: 'gamepad', sub: 'Stratagem hra',       cover: 'hry/stratagem/data/Images/heroJ.png' },
         { title: 'Kasino OPS',        href: 'hry/kasino/index.html',     icon: 'gamepad', sub: 'Otevřít kasino',      cover: 'hry/kasino/img/kasino-bg.png' },
-        { title: 'JuchelkaCraft',     href: 'hry/mc/index.html',         icon: 'gamepad', sub: 'Minecraft styl',      cover: 'hry/mc/juchelka_craft.png', pos: '80% center' },
+        { title: 'JuchelkaCraft',     href: 'hry/mc/index.html',         icon: 'gamepad', sub: 'Minecraft styl',      cover: 'hry/mc/juchelka_craft.png' },
         { title: 'Race with Kokeš',   href: 'hry/hyperdrive/index.html', icon: 'gamepad', sub: 'Závodní hra',         cover: 'hry/hyperdrive/kokes_race.gif' },
         { title: 'Maturita click',    href: 'hry/clicker/index.html',    icon: 'gamepad', sub: 'Clicker',             cover: 'hry/clicker/02_.png' },
         { title: 'Run From Maturita', href: 'hry/maturita/index.html',   icon: 'gamepad', sub: 'Uteč před maturitou', cover: 'hry/maturita/barina_run.png' },
@@ -632,7 +632,7 @@
         </a>`;
     }
 
-    const openGroups = new Set();
+    const openGroups = new Set(window.innerWidth > 900 ? ['games'] : []);
 
     function groupHtml(id, iconName, title, links, target, open) {
         const subs = links.map(l => {
