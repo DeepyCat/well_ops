@@ -256,15 +256,20 @@
             position: fixed; top: 50%; right: 0; z-index: 44;
             transform: translateY(-50%);
             display: flex; flex-direction: column; align-items: center; gap: 8px;
-            padding: 14px 9px; border-radius: 12px 0 0 12px;
-            background: var(--surface); border: 1px solid var(--border-strong); border-right: 0;
-            color: var(--text-2); cursor: pointer;
-            box-shadow: -6px 0 24px rgba(0,0,0,.35);
-            transition: right .25s ease, background .15s ease, color .15s ease;
+            padding: 15px 10px; border-radius: 12px 0 0 12px;
+            background: linear-gradient(180deg, #ef4444, #dc2626);
+            border: 1px solid rgba(255,255,255,.22); border-right: 0;
+            color: #fff; cursor: pointer;
+            box-shadow: -6px 0 26px rgba(239,68,68,.42);
+            transition: right .25s ease, background .15s ease, box-shadow .15s ease, transform .15s ease;
         }
-        .cal-tab:hover { background: var(--surface-2); color: var(--text); }
-        .cal-tab .ico { color: var(--accent); }
-        .cal-tab-txt { writing-mode: vertical-rl; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; }
+        .cal-tab:hover {
+            background: linear-gradient(180deg, #f87171, #ef4444);
+            color: #fff;
+            box-shadow: -8px 0 32px rgba(239,68,68,.58);
+        }
+        .cal-tab .ico { color: #fff; }
+        .cal-tab-txt { writing-mode: vertical-rl; font-size: 12.5px; font-weight: 700; letter-spacing: .05em; }
         body.cal-open .cal-tab { right: var(--cal-w); }
 
         /* ---------- NAS (odkaz pod kalendářem) ---------- */
@@ -849,6 +854,7 @@
     $calGrid.addEventListener('click', e => {
         const b = e.target.closest('.cal-day');
         if (!b) return;
+        e.stopPropagation();
         selected = b.dataset.d;
         const [y, m] = selected.split('-').map(Number);
         view = new Date(y, m - 1, 1);
@@ -856,7 +862,10 @@
     });
     // klik mimo kalendář ho zavře
     document.addEventListener('click', e => {
-        if (document.body.classList.contains('cal-open') && !e.target.closest('#cal, #cal-tab')) openCal(false);
+        if (!document.body.classList.contains('cal-open')) return;
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+        if (path.includes($cal) || path.includes($calTab) || e.target.closest('#cal, #cal-tab')) return;
+        openCal(false);
     });
 
     updateMode();
