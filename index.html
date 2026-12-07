@@ -487,7 +487,10 @@
 
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
-            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+            *:not(.xmas-bulb), *:not(.xmas-bulb)::before, *:not(.xmas-bulb)::after {
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+            }
         }
     </style>
 </head>
@@ -1042,7 +1045,6 @@
         renderGarland($sideLights, 9);
 
         const ctx = $snow.getContext ? $snow.getContext('2d') : null;
-        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let width = 0;
         let height = 0;
         let rafId = 0;
@@ -1087,23 +1089,23 @@
         function drawFrame(ts) {
             rafId = 0;
             if (!ctx || !document.body.classList.contains('xmas') || document.hidden) return;
-            const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
-            lastTs = ts;
+            const now = typeof ts === 'number' && ts > 0 ? ts : performance.now();
+            const rawDt = (lastTs && now > lastTs) ? (now - lastTs) / 1000 : 0.016;
+            const dt = Math.max(0.004, Math.min(0.05, rawDt));
+            lastTs = now;
 
             ctx.clearRect(0, 0, width, height);
             for (let i = 0; i < flakes.length; i++) {
                 const f = flakes[i];
-                if (!reduceMotion) {
-                    f.phase += dt * 1.5;
-                    f.y += f.vy * dt;
-                    f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
-                    if (f.y > height + 14) {
-                        flakes[i] = spawnFlake(false);
-                        continue;
-                    }
-                    if (f.x < -14) f.x = width + 14;
-                    else if (f.x > width + 14) f.x = -14;
+                f.phase += dt * 1.5;
+                f.y += f.vy * dt;
+                f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
+                if (f.y > height + 14) {
+                    flakes[i] = spawnFlake(false);
+                    continue;
                 }
+                if (f.x < -14) f.x = width + 14;
+                else if (f.x > width + 14) f.x = -14;
                 if (f.glow) {
                     ctx.beginPath();
                     ctx.arc(f.x, f.y, f.r * 1.85, 0, Math.PI * 2);
@@ -1116,9 +1118,7 @@
                 ctx.fill();
             }
 
-            if (!reduceMotion) {
-                rafId = requestAnimationFrame(drawFrame);
-            }
+            rafId = requestAnimationFrame(drawFrame);
         }
 
         function syncSnowLoop() {
@@ -1151,6 +1151,10 @@
 
         window.addEventListener('resize', () => {
             if (document.body.classList.contains('xmas')) resizeSnow();
+        });
+        window.addEventListener('pageshow', syncSnowLoop);
+        window.addEventListener('focus', () => {
+            if (!rafId && document.body.classList.contains('xmas')) syncSnowLoop();
         });
         document.addEventListener('visibilitychange', syncSnowLoop);
         if ($xmasBtn) {
