@@ -600,6 +600,7 @@
         </div>
     </div>
 
+<script src="/js/xmas-snow.js"></script>
 <script>
 (() => {
     // ====== IKONY (SVG, styl linkových ikon 24×24) ======
@@ -1036,181 +1037,49 @@
 
     // ====== VÁNOČNÍ EFEKTY (STEJNÉ JAKO FRENGP_NAS-ONLINE) ======
     (function initChristmasTheme() {
-        const XMAS_KEY = 'selectedXmasMode';
         const $xmasBtn = document.getElementById('xmas-btn');
         const $lights = document.getElementById('xmas-lights');
-        const $snow = document.getElementById('xmas-snow');
-        if (!$lights || !$snow) return;
-
-        // 1. ChristmasLights (24 scalloped wire slots + BULB_PALETTE z FestiveEffects.jsx)
-        const BULB_PALETTE = [
-            { color: '#fbbf24', glow: 'rgba(251, 191, 36, 0.7)' },
-            { color: '#f87171', glow: 'rgba(248, 113, 113, 0.65)' },
-            { color: '#34d399', glow: 'rgba(52, 211, 153, 0.6)' },
-            { color: '#7dd3fc', glow: 'rgba(125, 211, 252, 0.65)' }
-        ];
-        let slotsHtml = '<div class="xmas-lights-in">';
-        for (let idx = 0; idx < 24; idx++) {
-            const p = BULB_PALETTE[idx % BULB_PALETTE.length];
-            const delay = `${((idx * 0.37) % 2.6).toFixed(2)}s`;
-            const duration = `${(2.2 + (idx % 4) * 0.4).toFixed(2)}s`;
-            const mobileCls = idx % 2 === 1 ? ' mobile-hidden' : '';
-            slotsHtml +=
-                `<div class="festive-slot${mobileCls}">` +
-                    `<svg viewBox="0 0 60 10" preserveAspectRatio="none" class="festive-wire" aria-hidden="true">` +
-                        `<path d="M 0 0 Q 30 9 60 0" fill="none" stroke="rgba(63, 63, 70, 0.85)" stroke-width="1"/>` +
-                    `</svg>` +
-                    `<div class="festive-fixture">` +
-                        `<span class="festive-socket"></span>` +
-                        `<span class="festive-bulb" style="background-color:${p.color};color:${p.glow};box-shadow:0 0 7px ${p.glow}, 0 2px 10px ${p.glow};animation-delay:${delay};animation-duration:${duration}"></span>` +
-                    `</div>` +
-                `</div>`;
-        }
-        slotsHtml += '</div>';
-        $lights.innerHTML = slotsHtml;
-
-        // 2. Snowfall (přesná fyzika react-snowfall@2.4.0 z frengp_nas-Online: 240 vloček)
-        const SNOW_CFG = {
-            snowflakeCount: 240,
-            color: 'rgba(228, 228, 231, 0.78)',
-            radius: [1.0, 3.2],
-            speed: [0.5, 1.6],
-            wind: [0, 0.7],
-            changeFrequency: 200
-        };
-        const TARGET_FRAME_TIME = 1000 / 60;
-        const TWO_PI = Math.PI * 2;
-        const random = (min, max) => Math.random() * (max - min) + min;
-        const lerp = (start, end, normal) => (1 - normal) * start + normal * end;
-
-        const ctx = $snow.getContext ? $snow.getContext('2d') : null;
-        let offsetWidth = 0;
-        let offsetHeight = 0;
-        let rafId = 0;
-        let lastUpdate = Date.now();
-        const snowflakes = [];
-
-        function createFlake() {
-            return {
-                x: random(0, Math.max(offsetWidth, 320)),
-                y: random(-Math.max(offsetHeight, 400), 0),
-                radius: random(SNOW_CFG.radius[0], SNOW_CFG.radius[1]),
-                speed: random(SNOW_CFG.speed[0], SNOW_CFG.speed[1]),
-                wind: random(SNOW_CFG.wind[0], SNOW_CFG.wind[1]),
-                nextSpeed: random(SNOW_CFG.speed[0], SNOW_CFG.speed[1]),
-                nextWind: random(SNOW_CFG.wind[0], SNOW_CFG.wind[1]),
-                changeFrequency: random(SNOW_CFG.changeFrequency, SNOW_CFG.changeFrequency * 1.5),
-                framesSinceLastUpdate: 0
-            };
-        }
-
-        function resizeSnow() {
-            if (!ctx) return;
-            offsetWidth = $snow.offsetWidth || window.innerWidth || 1024;
-            offsetHeight = $snow.offsetHeight || window.innerHeight || 768;
-            $snow.width = offsetWidth;
-            $snow.height = offsetHeight;
-
-            while (snowflakes.length < SNOW_CFG.snowflakeCount) {
-                snowflakes.push(createFlake());
+        if ($lights) {
+            const BULB_PALETTE = [
+                { color: '#fbbf24', glow: 'rgba(251, 191, 36, 0.7)' },
+                { color: '#f87171', glow: 'rgba(248, 113, 113, 0.65)' },
+                { color: '#34d399', glow: 'rgba(52, 211, 153, 0.6)' },
+                { color: '#7dd3fc', glow: 'rgba(125, 211, 252, 0.65)' }
+            ];
+            let slotsHtml = '<div class="xmas-lights-in">';
+            for (let idx = 0; idx < 24; idx++) {
+                const p = BULB_PALETTE[idx % BULB_PALETTE.length];
+                const delay = `${((idx * 0.37) % 2.6).toFixed(2)}s`;
+                const duration = `${(2.2 + (idx % 4) * 0.4).toFixed(2)}s`;
+                const mobileCls = idx % 2 === 1 ? ' mobile-hidden' : '';
+                slotsHtml +=
+                    `<div class="festive-slot${mobileCls}">` +
+                        `<svg viewBox="0 0 60 10" preserveAspectRatio="none" class="festive-wire" aria-hidden="true">` +
+                            `<path d="M 0 0 Q 30 9 60 0" fill="none" stroke="rgba(63, 63, 70, 0.85)" stroke-width="1"/>` +
+                        `</svg>` +
+                        `<div class="festive-fixture">` +
+                            `<span class="festive-socket"></span>` +
+                            `<span class="festive-bulb" style="background-color:${p.color};color:${p.glow};box-shadow:0 0 7px ${p.glow}, 0 2px 10px ${p.glow};animation-delay:${delay};animation-duration:${duration}"></span>` +
+                        `</div>` +
+                    `</div>`;
             }
-            if (snowflakes.length > SNOW_CFG.snowflakeCount) {
-                snowflakes.length = SNOW_CFG.snowflakeCount;
-            }
+            slotsHtml += '</div>';
+            $lights.innerHTML = slotsHtml;
         }
 
-        function updateFlake(f, framesPassed) {
-            f.x = (f.x + f.wind * framesPassed) % (offsetWidth + f.radius * 2);
-            if (f.x > offsetWidth + f.radius) f.x = -f.radius;
-            else if (f.x < -f.radius) f.x = offsetWidth + f.radius;
-
-            f.y = (f.y + f.speed * framesPassed) % (offsetHeight + f.radius * 2);
-            if (f.y > offsetHeight + f.radius) f.y = -f.radius;
-
-            f.speed = lerp(f.speed, f.nextSpeed, 0.01);
-            f.wind = lerp(f.wind, f.nextWind, 0.01);
-
-            if (f.framesSinceLastUpdate++ > f.changeFrequency) {
-                f.nextSpeed = random(SNOW_CFG.speed[0], SNOW_CFG.speed[1]);
-                f.nextWind = random(SNOW_CFG.wind[0], SNOW_CFG.wind[1]);
-                f.framesSinceLastUpdate = 0;
-            }
-        }
-
-        function renderSnow(framesPassed) {
-            if (!ctx || !offsetWidth || !offsetHeight) return;
-            for (let i = 0; i < snowflakes.length; i++) {
-                updateFlake(snowflakes[i], framesPassed);
-            }
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.clearRect(0, 0, offsetWidth, offsetHeight);
-            ctx.beginPath();
-            for (let i = 0; i < snowflakes.length; i++) {
-                const f = snowflakes[i];
-                ctx.moveTo(f.x, f.y);
-                ctx.arc(f.x, f.y, f.radius, 0, TWO_PI);
-            }
-            ctx.fillStyle = SNOW_CFG.color;
-            ctx.fill();
-        }
-
-        function loop() {
-            rafId = 0;
-            if (!ctx || !document.body.classList.contains('xmas') || document.hidden) return;
-            const now = Date.now();
-            const msPassed = Math.max(4, Math.min(100, now - lastUpdate));
-            lastUpdate = now;
-            renderSnow(msPassed / TARGET_FRAME_TIME);
-            rafId = requestAnimationFrame(loop);
-        }
-
-        function syncSnowLoop() {
-            if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = 0;
-            }
-            if (document.body.classList.contains('xmas') && !document.hidden) {
-                resizeSnow();
-                lastUpdate = Date.now();
-                rafId = requestAnimationFrame(loop);
-            } else if (ctx) {
-                ctx.clearRect(0, 0, offsetWidth, offsetHeight);
-            }
-        }
-
-        function applyXmas(enabled) {
-            document.body.classList.toggle('xmas', enabled);
-            if ($xmasBtn) {
-                $xmasBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-                $xmasBtn.title = enabled ? 'Vypnout vánoční efekty' : 'Zapnout vánoční efekty';
-            }
-            try { localStorage.setItem(XMAS_KEY, enabled ? 'on' : 'off'); } catch (e) {}
-            syncSnowLoop();
-        }
-
-        let initialOn = true;
-        try {
-            const stored = localStorage.getItem(XMAS_KEY);
-            if (stored === 'off' || stored === 'false') initialOn = false;
-        } catch (e) {}
-
-        if (typeof ResizeObserver === 'function') {
-            new ResizeObserver(() => {
-                if (document.body.classList.contains('xmas')) resizeSnow();
-            }).observe($snow);
-        }
-        window.addEventListener('resize', () => {
-            if (document.body.classList.contains('xmas')) resizeSnow();
-        });
-        window.addEventListener('pageshow', syncSnowLoop);
-        window.addEventListener('focus', () => {
-            if (!rafId && document.body.classList.contains('xmas')) syncSnowLoop();
-        });
-        document.addEventListener('visibilitychange', syncSnowLoop);
         if ($xmasBtn) {
-            $xmasBtn.addEventListener('click', () => applyXmas(!document.body.classList.contains('xmas')));
+            $xmasBtn.addEventListener('click', () => {
+                if (window.OPS_XMAS && typeof window.OPS_XMAS.toggle === 'function') {
+                    window.OPS_XMAS.toggle();
+                } else {
+                    const next = !document.body.classList.contains('xmas');
+                    document.body.classList.toggle('xmas', next);
+                    $xmasBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+                    $xmasBtn.title = next ? 'Vypnout vánoční efekty' : 'Zapnout vánoční efekty';
+                    try { localStorage.setItem('selectedXmasMode', next ? 'on' : 'off'); } catch (e) {}
+                }
+            });
         }
-        applyXmas(initialOn);
     })();
 })();
 </script>
