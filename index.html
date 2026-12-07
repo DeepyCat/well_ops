@@ -357,6 +357,118 @@
         }
 
         a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        /* ---------- VÁNOČNÍ SKIN (SVĚTÝLKA + PADACÍ SNÍH) ---------- */
+        body.xmas {
+            --bg: #0b1311;
+            --surface: #121e1a;
+            --surface-2: #192923;
+            --border: rgba(255, 255, 255, .1);
+            --border-strong: rgba(255, 255, 255, .2);
+            --accent-soft: rgba(239, 68, 68, .16);
+        }
+        body.xmas .header { background: rgba(11, 19, 17, .88); }
+        body.xmas .brand-logo {
+            position: relative;
+            background: #dc2626;
+        }
+        body.xmas .brand-logo::after {
+            content: "";
+            position: absolute;
+            top: -5px;
+            right: -4px;
+            width: 14px;
+            height: 8px;
+            border-radius: 999px 999px 3px 3px;
+            background: #f8fafc;
+            border-top: 4px solid #ef4444; /* taste-skill-ignore */
+            transform: rotate(22deg);
+        }
+        body.xmas .subject:hover { border-color: rgba(34, 197, 94, .32); }
+        body.xmas .game:hover { border-color: rgba(251, 191, 36, .48); }
+
+        .xmas-snow {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 43;
+            display: none;
+        }
+        body.xmas .xmas-snow { display: block; }
+
+        .xmas-lights {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            height: 30px;
+            pointer-events: none;
+            overflow: hidden;
+            display: none;
+        }
+        body.xmas .xmas-lights { display: flex; justify-content: space-around; align-items: flex-start; padding: 0 10px; }
+        .xmas-wire {
+            position: absolute;
+            left: 0;
+            top: -2px;
+            width: 100%;
+            height: 18px;
+            pointer-events: none;
+        }
+        .xmas-bulb {
+            position: relative;
+            width: 10px;
+            height: 14px;
+            margin-top: 7px;
+            border-radius: 50% 50% 45% 45%;
+            background: var(--bulb-c, #fbbf24);
+            box-shadow: 0 0 12px 2px var(--bulb-g, rgba(251, 191, 36, .75)); /* taste-skill-ignore */
+            animation: xmas-twinkle 2.2s ease-in-out infinite alternate;
+            flex: none;
+        }
+        .xmas-bulb:nth-child(even) { margin-top: 10px; animation-duration: 2.8s; animation-direction: alternate-reverse; }
+        .xmas-bulb::before {
+            content: "";
+            position: absolute;
+            top: -4px;
+            left: 2px;
+            width: 6px;
+            height: 4px;
+            border-radius: 2px 2px 0 0;
+            background: #27272a;
+        }
+        @keyframes xmas-twinkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .45; transform: scale(.86); box-shadow: 0 0 4px 0 var(--bulb-g, rgba(251, 191, 36, .35)); /* taste-skill-ignore */ }
+        }
+
+        .xmas-hero-pill {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 14px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, .14);
+            border: 1px solid rgba(34, 197, 94, .34);
+            color: #bbf7d0;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .03em;
+        }
+        body.xmas .xmas-hero-pill { display: inline-flex; }
+        .xmas-toggle .ico { color: #93c5fd; }
+        body.xmas .xmas-toggle { border-color: rgba(34, 197, 94, .45); }
+        body.xmas .xmas-toggle b { color: #86efac; }
+
+        @media (max-width: 720px) {
+            .xmas-lights { height: 24px; }
+            .xmas-bulb { width: 8px; height: 12px; }
+            .xmas-bulb:nth-child(n+15) { display: none; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
             *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
@@ -364,6 +476,7 @@
     </style>
 </head>
 <body>
+    <canvas class="xmas-snow" id="xmas-snow" aria-hidden="true"></canvas>
 
     <aside class="sidebar" id="sidebar" aria-label="Postranní panel">
         <div class="side-top">
@@ -412,14 +525,23 @@
                     <input class="search" id="search" type="search" placeholder="Hledat předmět, materiál nebo hru…" autocomplete="off" aria-label="Hledat">
                     <span class="kbd">Ctrl K</span>
                 </div>
+                <button class="mode-btn xmas-toggle" id="xmas-btn" type="button" aria-pressed="true" title="Zapnout nebo vypnout vánoční vzhled">
+                    <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>
+                    <span>Vánoce:</span> <b id="xmas-label">Zapnuto</b>
+                </button>
                 <button class="mode-btn" id="mode-btn" type="button">
                     <span>Obrázky:</span> <b id="mode-label">Bezpečné</b>
                 </button>
             </div>
+            <div class="xmas-lights" id="xmas-lights" aria-hidden="true"></div>
         </header>
 
         <div class="wrap">
             <section class="hero">
+                <div class="xmas-hero-pill">
+                    <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Vánoční edice · Veselé Vánoce 2026</span>
+                </div>
                 <h1>Všechno ke studiu<br>na jednom místě.</h1>
                 <p class="lead">Teorie, praxe, prezentace a hry. Vyber si předmět, nebo rovnou hledej.</p>
             </section>
@@ -872,6 +994,140 @@
     render();
     renderCal();
     loadRemoteExams();
+
+    // ====== VÁNOČNÍ SKIN (SVĚTÝLKA + SNÍH) ======
+    (function initChristmasTheme() {
+        const XMAS_KEY = 'selectedXmasMode';
+        const $xmasBtn = document.getElementById('xmas-btn');
+        const $xmasLabel = document.getElementById('xmas-label');
+        const $lights = document.getElementById('xmas-lights');
+        const $snow = document.getElementById('xmas-snow');
+        if (!$lights || !$snow) return;
+
+        const palette = [
+            ['#ef4444', 'rgba(239, 68, 68, .8)'],
+            ['#fbbf24', 'rgba(251, 191, 36, .8)'],
+            ['#22c55e', 'rgba(34, 197, 94, .8)'],
+            ['#38bdf8', 'rgba(56, 189, 248, .8)']
+        ];
+        const bulbCount = 24;
+        const wireSvg = '<svg class="xmas-wire" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true">' +
+            '<path d="M0 2 Q 75 16 150 2 T 300 2 T 450 2 T 600 2 T 750 2 T 900 2 T 1050 2 T 1200 2" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>' +
+            '</svg>';
+        let bulbsHtml = wireSvg;
+        for (let i = 0; i < bulbCount; i++) {
+            const [color, glow] = palette[i % palette.length];
+            const delay = ((i * 0.27) % 2.1).toFixed(2);
+            bulbsHtml += `<span class="xmas-bulb" style="--bulb-c:${color};--bulb-g:${glow};animation-delay:${delay}s"></span>`;
+        }
+        $lights.innerHTML = bulbsHtml;
+
+        const ctx = $snow.getContext ? $snow.getContext('2d') : null;
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let width = 0;
+        let height = 0;
+        let rafId = 0;
+        let lastTs = 0;
+        const flakes = [];
+
+        function getFlakeTargetCount() {
+            return window.innerWidth < 720 ? 38 : 72;
+        }
+
+        function spawnFlake(randomY = false) {
+            return {
+                x: Math.random() * Math.max(width, 320),
+                y: randomY ? Math.random() * Math.max(height, 400) : -10 - Math.random() * 40,
+                r: 1.2 + Math.random() * 2.8,
+                vy: 24 + Math.random() * 38,
+                vx: (Math.random() - 0.5) * 14,
+                phase: Math.random() * Math.PI * 2,
+                alpha: 0.28 + Math.random() * 0.55
+            };
+        }
+
+        function resizeSnow() {
+            if (!ctx) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth || 1024;
+            height = window.innerHeight || 768;
+            $snow.width = Math.round(width * dpr);
+            $snow.height = Math.round(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const target = getFlakeTargetCount();
+            while (flakes.length < target) flakes.push(spawnFlake(true));
+            if (flakes.length > target) flakes.length = target;
+        }
+
+        function drawFrame(ts) {
+            rafId = 0;
+            if (!ctx || !document.body.classList.contains('xmas') || document.hidden) return;
+            const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+            lastTs = ts;
+
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < flakes.length; i++) {
+                const f = flakes[i];
+                if (!reduceMotion) {
+                    f.phase += dt * 1.4;
+                    f.y += f.vy * dt;
+                    f.x += (f.vx + Math.sin(f.phase) * 16) * dt;
+                    if (f.y > height + 10) {
+                        flakes[i] = spawnFlake(false);
+                        continue;
+                    }
+                    if (f.x < -12) f.x = width + 12;
+                    else if (f.x > width + 12) f.x = -12;
+                }
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(240, 249, 255, ${f.alpha.toFixed(2)})`;
+                ctx.fill();
+            }
+
+            if (!reduceMotion) {
+                rafId = requestAnimationFrame(drawFrame);
+            }
+        }
+
+        function syncSnowLoop() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            lastTs = 0;
+            if (document.body.classList.contains('xmas') && !document.hidden) {
+                resizeSnow();
+                rafId = requestAnimationFrame(drawFrame);
+            } else if (ctx) {
+                ctx.clearRect(0, 0, width, height);
+            }
+        }
+
+        function applyXmas(enabled) {
+            document.body.classList.toggle('xmas', enabled);
+            if ($xmasBtn) $xmasBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+            if ($xmasLabel) $xmasLabel.textContent = enabled ? 'Zapnuto' : 'Vypnuto';
+            try { localStorage.setItem(XMAS_KEY, enabled ? 'on' : 'off'); } catch (e) {}
+            syncSnowLoop();
+        }
+
+        let initialOn = true;
+        try {
+            const stored = localStorage.getItem(XMAS_KEY);
+            if (stored === 'off') initialOn = false;
+        } catch (e) {}
+
+        window.addEventListener('resize', () => {
+            if (document.body.classList.contains('xmas')) resizeSnow();
+        });
+        document.addEventListener('visibilitychange', syncSnowLoop);
+        if ($xmasBtn) {
+            $xmasBtn.addEventListener('click', () => applyXmas(!document.body.classList.contains('xmas')));
+        }
+        applyXmas(initialOn);
+    })();
 })();
 </script>
 
