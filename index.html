@@ -376,16 +376,19 @@
         body.xmas .festive-ambient-glow { display: block; }
 
         .brand-logo { position: relative; }
-        .santa-hat-accent {
-            position: absolute;
-            top: -8px;
-            right: -8px;
-            width: 20px;
-            height: 20px;
-            transform: rotate(12deg);
-            pointer-events: none;
-            user-select: none;
-            display: none;
+       .santa-hat-accent {
+        position: absolute;
+        top: -11px;
+        left: -9px;              /* z pravého rohu na levý, jak je na obrázku */
+        right: auto;
+        width: 24px;
+        height: 24px;
+        transform: rotate(-22deg);       /* víc natočená, bambule se zvedne nahoru */
+        transform-origin: 60% 85%;       /* otáčí se kolem spodního okraje, ne kolem středu */
+        pointer-events: none;
+        user-select: none;
+        display: none;
+        filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
         }
         body.xmas .santa-hat-accent { display: block; }
 
@@ -534,7 +537,7 @@
             <button class="side-close" id="side-close" type="button" aria-label="Zavřít menu"></button>
         </div>
         <nav class="side-nav" id="side-nav"></nav>
-        <div class="side-foot">T3.A 2026</div>
+        <div class="side-foot">T3A 2026</div>
     </aside>
     <div class="scrim" id="scrim"></div>
 
