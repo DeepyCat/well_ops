@@ -376,19 +376,19 @@
         body.xmas .festive-ambient-glow { display: block; }
 
         .brand-logo { position: relative; }
-       .santa-hat-accent {
-        position: absolute;
-        top: -11px;
-        left: -9px;              /* z pravého rohu na levý, jak je na obrázku */
-        right: auto;
-        width: 24px;
-        height: 24px;
-        transform: rotate(-22deg);       /* víc natočená, bambule se zvedne nahoru */
-        transform-origin: 60% 85%;       /* otáčí se kolem spodního okraje, ne kolem středu */
-        pointer-events: none;
-        user-select: none;
-        display: none;
-        filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+         .santa-hat-accent {
+            position: absolute;
+            top: -11px;
+            right: -10px;
+            left: auto;
+            width: 24px;
+            height: 24px;
+            transform: rotate(24deg);        /* kladná hodnota = náklon doprava, kdyby jsme chřěli více trak to damí větíš ten uhel takže třeba 32deg */
+            transform-origin: 40% 85%;       /* otáčí se kolem spodního okraje čepičky */
+            pointer-events: none;
+            user-select: none;
+            display: none;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
         }
         body.xmas .santa-hat-accent { display: block; }
 
