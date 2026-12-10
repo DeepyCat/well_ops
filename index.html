@@ -249,7 +249,48 @@
         .empty { color: var(--muted); padding: 60px 0; text-align: center; font-size: 15px; }
         [hidden] { display: none !important; }
 
-        .footer { margin-top: 70px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+        .footer {
+            margin-top: 70px;
+            padding-top: 22px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12.5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .footer-xmas-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 15px;
+            border-radius: 999px;
+            border: 1px solid rgba(250, 204, 21, 0.42);
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.2), rgba(22, 163, 74, 0.18));
+            color: #fef08a;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 4px 18px rgba(250, 204, 21, 0.12);
+            transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+        }
+        .footer-xmas-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(250, 204, 21, 0.72);
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.32), rgba(22, 163, 74, 0.26));
+            box-shadow: 0 6px 24px rgba(250, 204, 21, 0.22);
+        }
+        .footer-xmas-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(250, 204, 21, 0.2);
+            color: #fef08a;
+        }
 
         /* ---------- KALENDÁŘ (vysouvací zprava) ---------- */
         .cal-tab {
@@ -599,7 +640,14 @@
 
             <div class="empty" id="empty" hidden>Nic nenalezeno. Zkus jiné slovo.</div>
 
-            <footer class="footer">Všechno Portál · T3.A 2026</footer>
+            <footer class="footer">
+                <span>Všechno Portál · T3.A 2026</span>
+                <a class="footer-xmas-btn" href="hry/vanocni-songy.html">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/><path d="M12 19v3"/></svg>
+                    <span>Vánoční hudební kvíz</span>
+                    <span class="footer-xmas-badge">Minihra</span>
+                </a>
+            </footer>
         </div>
     </div>
 
@@ -717,6 +765,7 @@
         { title: 'Race with Kokeš',   href: 'hry/hyperdrive/index.html', icon: 'gamepad', sub: 'Závodní hra',         cover: 'hry/hyperdrive/kokes_race.gif' },
         { title: 'Maturita click',    href: 'hry/clicker/index.html',    icon: 'gamepad', sub: 'Clicker',             cover: 'hry/clicker/02_.png' },
         { title: 'Run From Maturita', href: 'hry/maturita/index.html',   icon: 'gamepad', sub: 'Uteč před maturitou', cover: 'hry/maturita/barina_run.png' },
+        { title: 'Vánoční speciál',   href: 'hry/vanocni-songy.html',  icon: 'gamepad', sub: 'Poznej 9 vánočních písní' },
         { title: 'Statistiky',        href: 'ops/statistika.html',       icon: 'barchart', sub: 'OPS statistiky' }
     ];
 
