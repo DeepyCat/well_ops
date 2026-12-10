@@ -282,10 +282,106 @@
             box-shadow: 0 8px 28px rgba(250, 204, 21, 0.32);
         }
         .hero-xmas-wrap {
-            margin-top: 18px;
+            margin-top: 22px;
+            width: 100%;
+        }
+        .hero-xmas-banner {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 22px;
+            border-radius: 16px;
+            border: 1px solid rgba(250, 204, 21, 0.62);
+            background:
+                radial-gradient(circle at 12% 20%, rgba(250, 204, 21, 0.16), transparent 42%),
+                radial-gradient(circle at 88% 80%, rgba(74, 222, 128, 0.14), transparent 45%),
+                linear-gradient(135deg, rgba(185, 28, 28, 0.36) 0%, rgba(21, 128, 61, 0.28) 52%, rgba(161, 98, 7, 0.34) 100%);
+            color: #fef9c3;
+            box-shadow: 0 10px 32px rgba(250, 204, 21, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+        }
+        .hero-xmas-banner:hover {
+            transform: translateY(-2px);
+            border-color: rgba(250, 204, 21, 0.92);
+            box-shadow: 0 14px 38px rgba(250, 204, 21, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        }
+        .hero-xmas-garland {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 22px;
+            pointer-events: none;
+            display: flex;
+            justify-content: space-around;
+            padding: 0 16px;
+            opacity: 0.92;
+        }
+        .hero-xmas-bauble {
+            width: 12px;
+            height: 20px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+        }
+        .hero-xmas-left {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            padding-top: 6px;
+        }
+        .hero-xmas-ico {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: rgba(250, 204, 21, 0.16);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fef08a;
+            flex-shrink: 0;
+        }
+        .hero-xmas-text {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+        .hero-xmas-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #fef08a;
+        }
+        .hero-xmas-sub {
+            font-size: 13px;
+            color: rgba(254, 249, 195, 0.82);
+        }
+        .hero-xmas-cta {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #facc15, #f59e0b);
+            color: #18181b;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+        }
+        @media (max-width: 640px) {
+            .hero-xmas-banner { flex-direction: column; align-items: flex-start; padding: 20px 16px 16px; }
+            .hero-xmas-cta { width: 100%; justify-content: center; }
         }
         .side-foot-xmas {
             display: flex;
@@ -660,10 +756,26 @@
                 <h1>Všechno ke studiu<br>na jednom místě.</h1>
                 <p class="lead">Teorie, praxe, prezentace a hry. Vyber si předmět, nebo rovnou hledej.</p>
                 <div class="hero-xmas-wrap">
-                    <a class="footer-xmas-btn" href="hry/vanocni-songy.html">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/><path d="M12 19v3"/></svg>
-                        <span>Vánoční hudební kvíz · Poznej 9 písní</span>
-                        <span class="footer-xmas-badge">Minihra</span>
+                    <a class="hero-xmas-banner" href="hry/vanocni-songy.html">
+                        <div class="hero-xmas-garland" aria-hidden="true">
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="6" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="5" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="13" r="5.2" fill="#ef4444"/><circle cx="4.5" cy="11.2" r="1.3" fill="rgba(255,255,255,0.45)"/></svg>
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="5" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="4" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="12" r="5" fill="#facc15"/><circle cx="4.5" cy="10.2" r="1.2" fill="rgba(255,255,255,0.5)"/></svg>
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="7" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="6" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="14" r="4.8" fill="#22c55e"/><circle cx="4.5" cy="12.2" r="1.2" fill="rgba(255,255,255,0.45)"/></svg>
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="5" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="4" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="12" r="5.2" fill="#38bdf8"/><circle cx="4.5" cy="10.2" r="1.3" fill="rgba(255,255,255,0.45)"/></svg>
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="6" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="5" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="13" r="5" fill="#ef4444"/><circle cx="4.5" cy="11.2" r="1.2" fill="rgba(255,255,255,0.45)"/></svg>
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="5" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="4" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="12" r="5" fill="#facc15"/><circle cx="4.5" cy="10.2" r="1.2" fill="rgba(255,255,255,0.5)"/></svg>
+                            <svg class="hero-xmas-bauble" viewBox="0 0 12 20"><line x1="6" y1="0" x2="6" y2="7" stroke="#e4e4e7" stroke-width="1"/><rect x="4.2" y="6" width="3.6" height="2.2" rx="0.6" fill="#d4d4d8"/><circle cx="6" cy="14" r="4.8" fill="#22c55e"/><circle cx="4.5" cy="12.2" r="1.2" fill="rgba(255,255,255,0.45)"/></svg>
+                        </div>
+                        <div class="hero-xmas-left">
+                            <div class="hero-xmas-ico" aria-hidden="true">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/><path d="M12 19v3"/></svg>
+                            </div>
+                            <div class="hero-xmas-text">
+                                <span class="hero-xmas-title">Vánoční hudební kvíz · Poznej 9 písní</span>
+                                <span class="hero-xmas-sub">15sekundové ukázky, skóre a osobní rekord</span>
+                            </div>
+                        </div>
+                        <span class="hero-xmas-cta">Spustit minihru →</span>
                     </a>
                 </div>
             </section>
