@@ -2,137 +2,309 @@
 window.ZAPISNIK_DATA = {
   "zadani": [
     {
-      "id": "3rednnxm",
+      "id": "isqwit8j",
       "title": "Phishing",
       "desc": "",
       "done": false,
       "links": [
         {
-          "id": "x6xqxm9x",
+          "id": "2m3mhnd0",
           "label": "FGP-Analýza phishingu",
           "url": "https://tryhackme.com/room/mtaphishingemails1tryoe-v01-00ztx",
           "tasks": [
             {
-              "id": "naxtv1qi",
-              "title": " Úvod",
+              "id": "um6poahr",
+              "title": "Úvod",
               "note": "",
               "items": [
                 {
-                  "id": "p3ypxcrm",
+                  "id": "teo4jp0o",
                   "q": "Přečti si výše uvedený text a spusť připojený virtuální stroj.",
                   "a": ""
                 }
               ]
             },
             {
-              "id": "f7shlmil",
+              "id": "uoqj6xaz",
               "title": "E-mailové adresy",
               "note": "",
               "items": [
                 {
-                  "id": "ljdlg7s1",
+                  "id": "bfx67f95",
                   "q": "Z jakého časového období pochází e-mail? (formát odpovědi: xx. léta xx. století)",
                   "a": "70. léta 20. století"
                 }
               ]
             },
             {
-              "id": "3kwaitcu",
+              "id": "9cyibdtj",
               "title": "Doručování e-mailů",
               "note": "",
               "items": [
                 {
-                  "id": "c7z1gsnn",
+                  "id": "ds434t9w",
                   "q": "Jaký port je klasifikován jako zabezpečený přenos pro SMTP?",
                   "a": "465"
                 },
                 {
-                  "id": "eisfy17w",
+                  "id": "5sjve1fo",
                   "q": "Jaký port je klasifikován jako bezpečný transport pro IMAP?",
                   "a": "993"
                 },
                 {
-                  "id": "zsydw3ld",
+                  "id": "u7pqad14",
                   "q": "Jaký port je klasifikován jako bezpečný transport pro POP3?",
                   "a": "995"
                 }
               ]
             },
             {
-              "id": "shbpfcl3",
+              "id": "8hgq6xba",
               "title": "Záhlaví e-mailů",
               "note": "",
               "items": [
                 {
-                  "id": "6busaogc",
+                  "id": "lm1uruls",
                   "q": "Jakou hodnotu má hlavička emailu \"Reply-To\" ?",
                   "a": "reply@ant.anki-tech.com"
                 },
                 {
-                  "id": "t2kn0zka",
+                  "id": "efhxdf5i",
                   "q": "Jakmile najdete IP adresu odesílatele e-mailu, kde můžete získat další informace o IP? (webová stránka na nástroj zmíněný v této roomce)",
-                  "a": "https://search.arin.net/"
+                  "a": ""
                 }
               ]
             },
             {
-              "id": "0y43t7uw",
+              "id": "sm80269h",
               "title": "Tělo e-mailů",
               "note": "",
               "items": [
                 {
-                  "id": "m74lqkdg",
-                  "q": "Projděte si návod na dekódování base64 přílohy. Jaký je text v PDF v souboru email2.txt?",
-                  "a": "THM{BENIGN_PDF_ATTACHMENT}"
-                },
-                {
-                  "id": "9c9ehcbz",
-                  "q": "Jaké je na výše uvedených snímcích obrazovky URL blokovaného obrázku?",
-                  "a": "https://i.imgur.com/LSWOtDI.png"
-                },
-                {
-                  "id": "cejshva7",
-                  "q": " Jak se na výše uvedených snímcích obrazovky jmenuje příloha PDF? (první uvedená příloha)",
-                  "a": "Payment-updateid.pdf"
+                  "id": "tw8dmxv9",
+                  "q": "",
+                  "a": ""
                 }
               ]
             },
             {
-              "id": "uxzo1ml6",
+              "id": "vthnh6h5",
               "title": "Typy phishingu",
               "note": "",
               "items": [
                 {
-                  "id": "dimjvxpm",
-                  "q": "Za jakou důvěryhodnou entitu se tento e-mail vydává?",
-                  "a": "Home Depot"
-                },
-                {
-                  "id": "nx7upmfy",
-                  "q": "Jaký je e-mail odesílatele?",
-                  "a": "support@teckbe.com"
-                },
-                {
-                  "id": "9dy5i2ml",
-                  "q": "Jaký je předmět?",
-                  "a": "Order Placed : Your Order ID OD2321657089291 Placed Successfully"
-                },
-                {
-                  "id": "vrflw8nn",
-                  "q": "Kam směřuje odkaz \"- CLICK HERE\" v emailu? Použijte nástroj CyberChef pro provedení defang URL adresy.",
-                  "a": "hxxp[://]t[.]teckbe[.]com/p/?j3=EOowFcEwFHl6EOAyFcoUFV=TVEchwFHlUFOo6lVTTDcATE7oUE7AUET=="
+                  "id": "egl3wg8s",
+                  "q": "",
+                  "a": ""
                 }
               ]
             },
             {
-              "id": "stkt8127",
+              "id": "ssx6fypi",
               "title": "Závěr",
               "note": "",
               "items": [
                 {
-                  "id": "cecz2jgd",
-                  "q": "Co je BEC?",
-                  "a": "Business Email Compromise"
+                  "id": "6sq33ibq",
+                  "q": "",
+                  "a": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q012zkah",
+          "label": "FGP-Analýza phishingu-nástroje",
+          "url": "https://tryhackme.com/room/mtaphishingemails3tryoe-v01-00inr",
+          "tasks": [
+            {
+              "id": "42mjhuze",
+              "title": "Úvod",
+              "note": "",
+              "items": [
+                {
+                  "id": "c34ss1ip",
+                  "q": "Přečtěte si výše uvedené.",
+                  "a": ""
+                }
+              ]
+            },
+            {
+              "id": "2eqb2qxr",
+              "title": "Jaké informace bychom měli shromažďovat?",
+              "note": "",
+              "items": [
+                {
+                  "id": "ydfpjh5u",
+                  "q": "Přečtěte si výše uvedené.",
+                  "a": ""
+                }
+              ]
+            },
+            {
+              "id": "e1v4uld7",
+              "title": "Analýza záhlaví e-mailu",
+              "note": "",
+              "items": [
+                {
+                  "id": "zofy02og",
+                  "q": "Jaká je oficiální adresa stránky banky, kterou se capitai-one.com snažila napodobit?",
+                  "a": "capitalone.com"
+                }
+              ]
+            },
+            {
+              "id": "jvuy90ae",
+              "title": "Analýza těla e-mailu",
+              "note": "",
+              "items": [
+                {
+                  "id": "1donbpi5",
+                  "q": "Jakou možností můžete získat URL hypertextového odkazu po pravém kliknutí?",
+                  "a": "Copy Link Location"
+                }
+              ]
+            },
+            {
+              "id": "9vdjcxqf",
+              "title": "Malware Sandbox",
+              "note": "",
+              "items": [
+                {
+                  "id": "r0bnerux",
+                  "q": "",
+                  "a": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "4ype1qw2",
+          "label": "FGP-Ochrana před phishingem",
+          "url": "https://tryhackme.com/room/mtaphishingemails4gkxh-v01-00ju4",
+          "tasks": []
+        },
+        {
+          "id": "u909fbdi",
+          "label": "FGP-Phishing-RedTeam",
+          "url": "https://tryhackme.com/room/mtaphishing-v01-00xgr",
+          "tasks": []
+        }
+      ]
+    },
+    {
+      "id": "prg3cb69",
+      "title": "FGP-SOCIAL ENGINEERING TOOLKIT A GOPHISH",
+      "desc": "",
+      "done": false,
+      "links": [
+        {
+          "id": "c0fxe0f1",
+          "label": "FGP-SET",
+          "url": "https://tryhackme.com/room/mtaset-v01-00mu4",
+          "tasks": [
+            {
+              "id": "ifnu33bu",
+              "title": "Co je to phising útok?",
+              "note": "",
+              "items": [
+                {
+                  "id": "tlkdgxlb",
+                  "q": "Co útočník zfalšuje?",
+                  "a": "webovou stránku"
+                }
+              ]
+            },
+            {
+              "id": "82px9jow",
+              "title": "Phishing útok pomocí nástroje SET",
+              "note": "",
+              "items": [
+                {
+                  "id": "xr7lxdgw",
+                  "q": "Jakým příkazem spustíme nástroj SET?",
+                  "a": "setoolkit"
+                }
+              ]
+            },
+            {
+              "id": "a4ltacde",
+              "title": "Simulace reálného phishing útoku pomocí nástroje SET",
+              "note": "",
+              "items": [
+                {
+                  "id": "ouyeuoo2",
+                  "q": "Jaká je tajný kód na admin panelu MTA?",
+                  "a": "mta-je-cool"
+                }
+              ]
+            },
+            {
+              "id": "metmcdxh",
+              "title": "Získání přístupu k Windows počítači pomocí nástroje SET a sociálního inženýrství",
+              "note": "",
+              "items": [
+                {
+                  "id": "ue1kzg6c",
+                  "q": "Jakým příkazem můžeme získat přístup k živému záznamu z kamery oběti (v meterpreter relaci).",
+                  "a": "webcam_stream"
+                }
+              ]
+            },
+            {
+              "id": "5jyb4v53",
+              "title": "Jak se proti phisingu chránit?",
+              "note": "",
+              "items": [
+                {
+                  "id": "m1fgtvpl",
+                  "q": "Update me..",
+                  "a": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "93c3aki6",
+          "label": "FGP-Gophish",
+          "url": "https://tryhackme.com/room/mtatsgophish-v01-007u5",
+          "tasks": [
+            {
+              "id": "us3g67es",
+              "title": "Co je to phising útok?",
+              "note": "",
+              "items": [
+                {
+                  "id": "th8yo9hd",
+                  "q": "Co útočník zfalšuje?",
+                  "a": "webovou stránku"
+                }
+              ]
+            },
+            {
+              "id": "5f25bjb0",
+              "title": "Gophish",
+              "note": "",
+              "items": [
+                {
+                  "id": "ikn1bha3",
+                  "q": "Jak se jmenuje program, který použijeme na realizaci phisingové kampaně?",
+                  "a": "Gophish"
+                }
+              ]
+            },
+            {
+              "id": "h715yk9b",
+              "title": "Realizace phising útoku pomocí Gophish",
+              "note": "",
+              "items": [
+                {
+                  "id": "p6eoe6if",
+                  "q": "Jaký je tajný kód?",
+                  "a": "mta-je-cool"
                 }
               ]
             }
