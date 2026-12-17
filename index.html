@@ -383,6 +383,85 @@
             .hero-xmas-banner { flex-direction: column; align-items: flex-start; padding: 20px 16px 16px; }
             .hero-xmas-cta { width: 100%; justify-content: center; }
         }
+        .hero-xmind-wrap {
+            margin-top: 14px;
+            width: 100%;
+        }
+        .hero-xmind-banner {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 22px;
+            border-radius: 16px;
+            border: 1px solid rgba(239, 68, 68, 0.52);
+            background:
+                radial-gradient(circle at 10% 25%, rgba(239, 68, 68, 0.16), transparent 45%),
+                radial-gradient(circle at 90% 75%, rgba(248, 113, 113, 0.1), transparent 45%),
+                linear-gradient(135deg, rgba(28, 28, 34, 0.96) 0%, rgba(42, 22, 26, 0.9) 100%);
+            color: var(--text);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+        }
+        .hero-xmind-banner:hover {
+            transform: translateY(-2px);
+            border-color: rgba(239, 68, 68, 0.88);
+            box-shadow: 0 14px 36px rgba(239, 68, 68, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+        .hero-xmind-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .hero-xmind-ico {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #ff8585;
+            flex-shrink: 0;
+        }
+        .hero-xmind-text {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+        .hero-xmind-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #fff;
+        }
+        .hero-xmind-sub {
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .hero-xmind-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(239, 68, 68, 0.32);
+        }
+        @media (max-width: 640px) {
+            .hero-xmind-banner { flex-direction: column; align-items: flex-start; padding: 16px; }
+            .hero-xmind-cta { width: 100%; justify-content: center; }
+        }
         .side-foot-xmas {
             display: flex;
             align-items: center;
@@ -778,6 +857,20 @@
                         <span class="hero-xmas-cta">Spustit minihru →</span>
                     </a>
                 </div>
+                <div class="hero-xmind-wrap" id="hero-xmind-wrap">
+                    <a class="hero-xmind-banner" href="xmind.html">
+                        <div class="hero-xmind-left">
+                            <div class="hero-xmind-ico" aria-hidden="true">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M9.6 10.2 6.6 7.4M14.4 10.2l3-2.8M9.6 13.8l-3 2.8M14.4 13.8l3 2.8"/></svg>
+                            </div>
+                            <div class="hero-xmind-text">
+                                <span class="hero-xmind-title">Juchyho debilní xmind</span>
+                                <span class="hero-xmind-sub">Webový editor a prohlížeč myšlenkových map (.xmind) s exportem</span>
+                            </div>
+                        </div>
+                        <span class="hero-xmind-cta">Otevřít XMind →</span>
+                    </a>
+                </div>
             </section>
 
             <h2 class="group" id="h-subjects">Předměty</h2>
@@ -833,7 +926,8 @@
         chevron: '<path d="M9 6l6 6-6 6"/>',
         arrow:   '<path d="M5 12h14M13 6l6 6-6 6"/>',
         ext:     '<path d="M7 17L17 7M8 7h9v9"/>',
-        stream:  '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/>'
+        stream:  '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/>',
+        mindmap: '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M9.6 10.2 6.6 7.4M14.4 10.2l3-2.8M9.6 13.8l-3 2.8M14.4 13.8l3 2.8"/>'
     };
     const icon = (name, size = 18, cls = 'ico') =>
         `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.grid}</svg>`;
@@ -940,6 +1034,7 @@
 
     const $subjects = document.getElementById('subjects');
     const $streamSection = document.getElementById('stream-section');
+    const $heroXmind = document.getElementById('hero-xmind-wrap');
     const $games = document.getElementById('games');
     const $sideNav = document.getElementById('side-nav');
     const $search = document.getElementById('search');
@@ -1011,8 +1106,12 @@
         </div>`;
     }
 
-    function renderSide(visible, hasStream, games, searching) {
+    function renderSide(visible, hasStream, hasXmind, games, searching) {
         let h = `<a class="side-item" href="#top" data-target="top">${icon('home')}<span>Domů</span></a>`;
+        if (hasXmind) {
+            h += '<div class="side-label">Aplikace</div>';
+            h += `<a class="side-item" href="xmind.html">${icon('mindmap')}<span>Juchyho debilní xmind</span></a>`;
+        }
         if (visible.length) {
             h += '<div class="side-label">Předměty</div>';
             h += visible.map(({ s, links }) => groupHtml(s.id, s.icon, s.title, links, s.id, searching || openGroups.has(s.id))).join('');
@@ -1059,15 +1158,18 @@
         const streamMatch = !q || norm(STREAM_FEATURE.title + ' ' + STREAM_FEATURE.desc + ' ' + STREAM_FEATURE.links[0].title + ' ' + STREAM_FEATURE.links[0].sub).includes(q);
         $streamSection.innerHTML = streamMatch ? subjectCardHtml(STREAM_FEATURE, STREAM_FEATURE.links) : '';
 
+        const xmindMatch = !q || norm('Juchyho debilni xmind myslenkove mapy editor prohlizec aplikace').includes(q);
+        if ($heroXmind) $heroXmind.hidden = !xmindMatch;
+
         const games = GAMES.filter(g => !q || norm(g.title).includes(q) || norm(g.sub).includes(q) || norm('hry hra').includes(q));
         $games.innerHTML = games.map(gameHtml).join('');
 
         $hSub.hidden = !visible.length;
         $hStream.hidden = !streamMatch;
         $hGames.hidden = !games.length;
-        $empty.hidden = !!(visible.length || streamMatch || games.length);
+        $empty.hidden = !!(visible.length || streamMatch || xmindMatch || games.length);
 
-        renderSide(visible, streamMatch, games, !!q);
+        renderSide(visible, streamMatch, xmindMatch, games, !!q);
     }
 
     // zvýraznění aktivní položky v panelu podle scrollu

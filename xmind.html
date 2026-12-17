@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juchyho debilní mind mapy</title>
+<meta name="claude:search" content="Webový editor myšlenkových map ve formátu .xmind. Otevřete soubor XMind, prohlížejte mapu s obrázky, poznámkami a přílohami, upravujte témata, přesouvejte větve a uložte výsledek zpět jako .xmind. Minimalistické černobílé rozhraní se světlým a tmavým režimem, plátnem, panelem vlastností a záložkami listů; barevně odlišené větve.">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#fff,#151515);--ink:light-dark(#000,#ececec);--mute:light-dark(#6b6b6b,#8c8c8c);
+ --line:light-dark(#e2e2e2,#2e2e2e);--hov:light-dark(#f2f2f2,#262626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px max(12px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:600;margin:0 8px 0 0;white-space:nowrap}
+#fname{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#fname.dirty::after{content:" • neuloženo"}
+.grp{display:flex;gap:0;align-items:center}
+.tb{min-height:34px;min-width:34px;padding:0 10px;border:1px solid var(--line);margin-left:-1px;background:var(--bg);font-size:13px}
+.tb:hover{background:var(--hov)}
+.tb:disabled{opacity:.35;cursor:default}
+#search{height:34px;width:190px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+#hits{font-size:12px;color:var(--mute);min-width:3em;padding-left:6px}
+.sp{flex:1}
+#zl{font-size:12px;width:3.6em;text-align:center;color:var(--mute)}
+main{flex:1;display:flex;min-height:0}
+#view{flex:1;position:relative;overflow:hidden;background:var(--bg);touch-action:none;cursor:grab}
+#view.pan{cursor:grabbing}
+#view:focus{outline:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.node{position:absolute;left:0;top:0;width:max-content;max-width:300px;padding:5px 9px;background:color-mix(in srgb,var(--c) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);font-size:13px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;user-select:none;-webkit-user-select:none}
+.node.l0{background:var(--bg);color:var(--ink);font-size:20px;font-weight:600;line-height:1.15;padding:12px 18px;border:2px solid var(--ink);max-width:360px;text-align:center}
+.node.l1{background:color-mix(in srgb,var(--c) 22%,var(--bg));border:1px solid var(--c);font-weight:600;font-size:14px;padding:7px 12px}
+.node.det{border-style:dashed}
+.node img{display:block;margin:2px auto 5px;max-width:100%;height:auto;background:#fff}
+.node .t:empty{display:none}
+.node .t.ph{color:var(--mute);font-style:italic}
+.node .t[contenteditable]{display:inline-block!important;min-width:2em;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
+.node.sel{outline:2px solid var(--ink);outline-offset:2px}
+.node.hit{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 30%,transparent)}
+.node.drop{outline:2px dashed var(--ink);outline-offset:2px}
+.node.drag{opacity:.3}
+.meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}
+.meta:empty{display:none}
+.ic{width:14px;height:14px;opacity:.7;flex:none}
+.lab{font-size:11px;line-height:1;padding:2px 5px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.mk{font-size:10px;font-weight:700;width:16px;height:16px;display:inline-grid;place-items:center;flex:none;border:1px solid var(--m);background:color-mix(in srgb,var(--m) 25%,transparent)}
+.fold{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;background:var(--bg);border:1px solid var(--c);color:var(--ink);font-size:10px;line-height:1;display:grid;place-items:center;padding:0}
+.fold::before{content:"";position:absolute;inset:-10px}
+.r>.fold{right:-10px}.lf>.fold{left:-10px}
+.node:not(:hover):not(.sel)>.fold.open{opacity:0}
+.rel{font-size:12px;fill:var(--mute)}
+#ghost{position:fixed;pointer-events:none;z-index:9;padding:4px 8px;background:var(--ink);color:var(--bg);font-size:12px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+aside{width:320px;flex:none;border-left:1px solid var(--line);background:var(--bg);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+aside h2{font-size:15px;font-weight:600;margin:0}
+aside label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+aside textarea,aside input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);padding:7px 9px;font-size:16px;resize:vertical}
+aside textarea:focus,aside input:focus,#search:focus{border-color:var(--ink);outline:none}
+#f-title{min-height:60px}#f-notes{min-height:200px;font-size:14px;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:0}
+.btn{min-height:34px;padding:0 10px;border:1px solid var(--line);margin:0 -1px -1px 0;background:var(--bg);font-size:13px}
+.btn:hover{background:var(--hov)}
+#imgbox img{max-width:100%;border:1px solid var(--line);background:#fff;display:block;margin-bottom:6px}
+.hint{font-size:12px;color:var(--mute);line-height:1.6}
+.hint kbd{font:inherit;border:1px solid var(--line);padding:0 4px}
+#empty{color:var(--mute);font-size:13px}
+#empty h2{color:var(--ink)}
+footer{display:flex;align-items:center;gap:0;border-top:1px solid var(--line);padding:0 max(12px,env(safe-area-inset-left,0px));overflow-x:auto;min-height:38px}
+.tab{min-height:37px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:transparent;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:6px;flex:none;color:var(--mute)}
+.tab.on{border-bottom-color:var(--ink);color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.tab .x{padding:0 2px}
+.tab input{width:12em;font-size:16px;border:1px solid var(--ink);padding:1px 5px;background:var(--bg)}
+#status{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap;padding-left:12px}
+#drop{position:fixed;inset:12px;border:2px dashed var(--ink);background:color-mix(in srgb,var(--bg) 92%,transparent);color:var(--ink);font-size:20px;display:none;place-items:center;z-index:20;pointer-events:none}
+body.dz #drop{display:grid}
+#toast{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;font-size:13px;z-index:30;display:none;max-width:90vw}
+dialog{border:1px solid var(--ink);padding:18px;max-width:420px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:color-mix(in srgb,var(--bg) 60%,transparent)}
+dialog p{margin:0 0 14px}
+#dlg-yes{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* tmavý režim: šedočerné gradienty */
+:root[data-theme=dark] header{background:linear-gradient(180deg,#262626,#171717);border-bottom-color:#2a2a2a}
+:root[data-theme=dark] #view{background:radial-gradient(ellipse 90% 80% at 50% 42%,#2a2a2a 0%,#191919 50%,#0b0b0b 100%)}
+:root[data-theme=dark] aside{background:linear-gradient(180deg,#1d1d1d,#101010)}
+:root[data-theme=dark] footer{background:linear-gradient(180deg,#191919,#0e0e0e)}
+:root[data-theme=dark] .tb,:root[data-theme=dark] .btn{background:linear-gradient(180deg,#2d2d2d,#1d1d1d);border-color:#383838}
+:root[data-theme=dark] .tb:hover,:root[data-theme=dark] .btn:hover{background:linear-gradient(180deg,#3a3a3a,#262626)}
+:root[data-theme=dark] #search,:root[data-theme=dark] aside textarea,:root[data-theme=dark] aside input[type=text],:root[data-theme=dark] .tab input{background:linear-gradient(180deg,#0d0d0d,#181818)}
+:root[data-theme=dark] .node{background-image:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.25))}
+:root[data-theme=dark] .node.l0{background:linear-gradient(180deg,#3a3a3a,#1c1c1c);border-color:#cfcfcf}
+:root[data-theme=dark] .fold{background:linear-gradient(180deg,#2d2d2d,#1a1a1a)}
+:root[data-theme=dark] dialog{background:linear-gradient(180deg,#262626,#151515);border-color:#4a4a4a}
+:root[data-theme=dark] #dlg-yes{background:linear-gradient(180deg,#f2f2f2,#bdbdbd);color:#111;border-color:#bdbdbd}
+:root[data-theme=dark] #toast{background:linear-gradient(180deg,#f0f0f0,#c4c4c4);color:#111}
+@media(max-width:820px){
+ main{flex-direction:column}
+ aside{width:auto;max-height:42%;border-left:0;border-top:1px solid var(--line)}
+ #search{width:130px}
+ #fname{max-width:150px}
+ .opt{display:none}
+}
+@media(prefers-reduced-motion:no-preference){#world.anim{transition:transform .2s ease}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Juchyho debilní mind mapy</h1>
+ <span id="fname"></span>
+ <div class="grp">
+  <button class="tb" id="b-open" title="Otevřít .xmind (Ctrl+O)">Otevřít</button>
+  <button class="tb" id="b-save" title="Uložit (Ctrl+S)">Uložit</button>
+  <button class="tb opt" id="b-saveas" title="Uložit jako… (Ctrl+Shift+S)">Uložit jako</button>
+  <button class="tb opt" id="b-new" title="Nová mapa">Nová</button>
+ </div>
+ <div class="grp">
+  <button class="tb" id="b-undo" title="Zpět (Ctrl+Z)" aria-label="Zpět">↶</button>
+  <button class="tb" id="b-redo" title="Znovu (Ctrl+Shift+Z)" aria-label="Znovu">↷</button>
+ </div>
+ <span class="sp"></span>
+ <div class="grp">
+  <input id="search" type="search" placeholder="Hledat… (Ctrl+F)" aria-label="Hledat v mapě">
+  <span id="hits"></span>
+ </div>
+ <div class="grp">
+  <button class="tb" id="b-zout" aria-label="Oddálit">−</button>
+  <span id="zl">100 %</span>
+  <button class="tb" id="b-zin" aria-label="Přiblížit">+</button>
+  <button class="tb" id="b-fit" title="Celá mapa (Ctrl+0)">Celá mapa</button>
+ </div>
+ <div class="grp"><button class="tb" id="b-theme" title="Přepnout světlý / tmavý režim">Tmavý</button></div>
+ <input type="file" id="fi" accept=".xmind" hidden>
+ <input type="file" id="fimg" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
+</header>
+<main>
+ <div id="view"><div id="world"><svg id="wires"></svg></div></div>
+ <aside id="panel">
+  <div id="empty">
+   <h2>Žádné téma není vybrané</h2>
+   <p>Klikněte na téma v mapě. Dvojklikem upravíte jeho název, přetažením ho přesunete pod jiné téma.</p>
+   <p class="hint">
+    <kbd>Tab</kbd> podtéma · <kbd>Enter</kbd> sourozenec · <kbd>F2</kbd> / <kbd>Mezerník</kbd> přejmenovat · <kbd>Del</kbd> smazat · <kbd>Ctrl</kbd>+<kbd>/</kbd> sbalit · šipky pohyb · <kbd>Alt</kbd>+<kbd>↑↓</kbd> přeřadit · <kbd>Ctrl</kbd>+<kbd>Z</kbd> zpět · <kbd>Ctrl</kbd>+<kbd>S</kbd> uložit.
+    Kolečko myši posouvá, <kbd>Ctrl</kbd>+kolečko (nebo gesto) přibližuje.
+   </p>
+  </div>
+  <div id="props" hidden>
+   <div><label for="f-title">Název</label><textarea id="f-title" rows="2"></textarea></div>
+   <div class="row">
+    <button class="btn" id="p-child">+ Podtéma</button>
+    <button class="btn" id="p-sib">+ Sourozenec</button>
+    <button class="btn" id="p-fold">Sbalit</button>
+    <button class="btn warn" id="p-del">Smazat</button>
+   </div>
+   <div><label for="f-notes">Poznámky</label><textarea id="f-notes" placeholder="Bez poznámek"></textarea></div>
+   <div><label for="f-labels">Štítky (oddělené čárkou)</label><input type="text" id="f-labels"></div>
+   <div id="linkbox">
+    <label for="f-href">Odkaz</label>
+    <input type="text" id="f-href" placeholder="https://…">
+    <div class="row" style="margin-top:6px" id="linkacts"></div>
+   </div>
+   <div>
+    <label>Obrázek</label>
+    <div id="imgbox"></div>
+    <div class="row"><button class="btn" id="p-img">Vložit obrázek</button><button class="btn warn" id="p-noimg">Odebrat</button></div>
+   </div>
+  </div>
+ </aside>
+</main>
+<footer><div id="tabs" style="display:flex;gap:4px"></div><button class="tab" id="b-addsheet" title="Přidat list">+ list</button><span id="status"></span></footer>
+<div id="ghost"></div>
+<div id="drop">Pusťte soubor .xmind</div>
+<div id="toast"></div>
+<dialog id="dlg"><p id="dlg-t"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="dlg-no">Zrušit</button><button class="btn" id="dlg-yes">Pokračovat</button></div></dialog>
+
+<script>
+{
+/* ---------- ZIP (čtení i zápis bez knihoven) ---------- */
+const TE = new TextEncoder(), TD = new TextDecoder();
+async function pipe(u8, stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function unzip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Soubor není platný .xmind (ZIP) archiv.');
+  const n = dv.getUint16(e + 10, true); let off = dv.getUint32(e + 16, true);
+  const files = new Map();
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) throw new Error('Poškozený archiv.');
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+    const nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
+    const name = TD.decode(u8.subarray(off + 46, off + 46 + nl));
+    off += 46 + nl + xl + cl;
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+    const raw = u8.subarray(start, start + csize);
+    if (name.endsWith('/')) continue;
+    if (method === 0) files.set(name, raw.slice());
+    else if (method === 8) files.set(name, await pipe(raw, new DecompressionStream('deflate-raw')));
+    else throw new Error('Nepodporovaná komprese v souboru ' + name);
+  }
+  return files;
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function zip(entries){
+  const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], cen = []; let off = 0, cenSize = 0;
+  for (const [name, data] of entries) {
+    const nb = TE.encode(name), crc = crc32(data);
+    let comp = /\.(png|jpe?g|gif|webp)$/i.test(name) ? data : await pipe(data, new CompressionStream('deflate-raw'));
+    let method = 8; if (comp === data || comp.length >= data.length) { comp = data; method = 0; }
+    const h = new Uint8Array(30 + nb.length), v = new DataView(h.buffer);
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, method, true);
+    v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true); v.setUint32(18, comp.length, true); v.setUint32(22, data.length, true);
+    v.setUint16(26, nb.length, true); h.set(nb, 30);
+    const c = new Uint8Array(46 + nb.length), w = new DataView(c.buffer);
+    w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(8, 0x0800, true); w.setUint16(10, method, true);
+    w.setUint16(12, time, true); w.setUint16(14, date, true); w.setUint32(16, crc, true); w.setUint32(20, comp.length, true); w.setUint32(24, data.length, true);
+    w.setUint16(28, nb.length, true); w.setUint32(42, off, true); c.set(nb, 46);
+    parts.push(h, comp); cen.push(c); off += h.length + comp.length; cenSize += c.length;
+  }
+  const end = new Uint8Array(22), x = new DataView(end.buffer);
+  x.setUint32(0, 0x06054b50, true); x.setUint16(8, entries.length, true); x.setUint16(10, entries.length, true); x.setUint32(12, cenSize, true); x.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, end], { type: 'application/vnd.xmind.workbook' });
+}
+
+/* ---------- Stav ---------- */
+const $ = id => document.getElementById(id);
+const view = $('view'), world = $('world'), wires = $('wires');
+const PAL = ['#e4572e', '#2e86ab', '#6a994e', '#a23b72', '#e09f1f', '#3d5a80', '#1b998b', '#8f5bd6'];
+const HG = 44, VG = 12;
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+let S = { name: '', files: new Map(), sheets: [], sheet: 0, sel: null, dirty: false, handle: null, sample: false };
+let undoS = [], redoS = [], L = new Map(), parentOf = new Map(), els = new Map();
+let tf = { x: 0, y: 0, s: 1 };
+let editing = null, editSession = false, autoFit = true;
+const blobs = new Map(), natSize = new Map();
+
+const sheet = () => S.sheets[S.sheet];
+const kidsAll = t => [...(t.children?.attached || []), ...(t.children?.detached || [])];
+const kids = t => t.branch === 'folded' ? [] : (t.children?.attached || []);
+function index(){
+  parentOf = new Map();
+  const walk = (t, p, list) => { parentOf.set(t.id, { p, list }); for (const k of ['attached', 'detached']) for (const c of t.children?.[k] || []) walk(c, t, t.children[k]); };
+  const r = sheet()?.rootTopic; if (r) walk(r, null, null);
+}
+const topicById = id => { const r = sheet().rootTopic; if (r.id === id) return r; const e = parentOf.get(id); return e?.list?.find(t => t.id === id); };
+
+/* ---------- Načtení ---------- */
+function xmlToSheets(xml){
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const ch = (el, tag) => [...el.children].filter(c => c.localName === tag);
+  const conv = el => {
+    const t = { id: el.getAttribute('id') || uid(), class: 'topic' };
+    const ti = ch(el, 'title')[0]; if (ti) t.title = ti.textContent;
+    const href = el.getAttribute('xlink:href'); if (href) t.href = href;
+    if (el.getAttribute('branch') === 'folded') t.branch = 'folded';
+    const sc = el.getAttribute('structure-class'); if (sc) t.structureClass = sc;
+    const n = ch(el, 'notes')[0]; const pl = n && ch(n, 'plain')[0];
+    if (pl) t.notes = { plain: { content: pl.textContent } };
+    const img = ch(el, 'img')[0]; if (img) { const src = img.getAttribute('xhtml:src') || img.getAttribute('src'); if (src) t.image = { src, width: +img.getAttribute('svg:width') || undefined, height: +img.getAttribute('svg:height') || undefined }; }
+    const mr = ch(el, 'marker-refs')[0]; if (mr) t.markers = ch(mr, 'marker-ref').map(m => ({ markerId: m.getAttribute('marker-id') }));
+    const lb = ch(el, 'labels')[0]; if (lb) t.labels = ch(lb, 'label').map(l => l.textContent);
+    const c = ch(el, 'children')[0];
+    if (c) for (const ts of ch(c, 'topics')) { const ty = ts.getAttribute('type') || 'attached'; if (ty !== 'attached' && ty !== 'detached') continue; (t.children ??= {})[ty] = ch(ts, 'topic').map(conv); }
+    return t;
+  };
+  return [...doc.getElementsByTagNameNS('*', 'sheet')].map(s => {
+    const o = { id: s.getAttribute('id') || uid(), class: 'sheet', title: ch(s, 'title')[0]?.textContent || 'List', rootTopic: conv(ch(s, 'topic')[0]) };
+    const rs = ch(s, 'relationships')[0];
+    if (rs) o.relationships = ch(rs, 'relationship').map(r => ({ id: r.getAttribute('id') || uid(), end1Id: r.getAttribute('end1'), end2Id: r.getAttribute('end2'), title: ch(r, 'title')[0]?.textContent }));
+    return o;
+  });
+}
+async function loadFile(file, handle = null){
+  if (S.dirty && !(await ask('Máte neuložené změny. Opravdu otevřít jiný soubor?'))) return;
+  try {
+    const files = await unzip(await file.arrayBuffer());
+    let sheets, note = '';
+    if (files.has('content.json')) sheets = JSON.parse(TD.decode(files.get('content.json')));
+    else if (files.has('content.xml')) { sheets = xmlToSheets(TD.decode(files.get('content.xml'))); note = ' (starý formát XMind 8 – uloží se v novém formátu)'; }
+    else throw new Error('V souboru chybí content.json i content.xml.');
+    if (!Array.isArray(sheets) || !sheets.length) throw new Error('Soubor neobsahuje žádný list.');
+    for (const u of blobs.values()) URL.revokeObjectURL(u); blobs.clear(); natSize.clear();
+    let act = 0;
+    try { const m = JSON.parse(TD.decode(files.get('metadata.json'))); act = Math.max(0, sheets.findIndex(s => s.id === m.activeSheetId)); } catch {}
+    S = { name: file.name, files, sheets, sheet: act, sel: null, dirty: false, handle, sample: false };
+    undoS = []; redoS = []; autoFit = true;
+    status(); renderTabs(); render(); fit(false); panel();
+    toast('Otevřeno: ' + file.name + note);
+  } catch (e) { console.error(e); toast('Soubor nelze otevřít: ' + e.message, 5000); }
+}
+function newDoc(sample){
+  const t = (title, ch, extra) => ({ id: uid(), class: 'topic', title, ...extra, ...(ch ? { children: { attached: ch } } : {}) });
+  const root = sample
+    ? t('Ukázková mapa', [
+        t('Otevřete vlastní soubor', [t('Tlačítko Otevřít'), t('nebo přetáhněte .xmind do okna')], { notes: { plain: { content: 'Podporované jsou soubory z XMind 2020 a novějších (content.json) i ze starého XMind 8 (content.xml).' } } }),
+        t('Upravujte', [t('Dvojklik = přejmenovat'), t('Tab = nové podtéma'), t('Enter = nový sourozenec'), t('Přetažením přesunete větev')]),
+        t('Poznámky a štítky', [t('Vpravo v panelu')], { labels: ['tip'] }),
+        t('Uložte zpět jako .xmind', [t('Ctrl+S')], { markers: [{ markerId: 'priority-1' }] })
+      ], { structureClass: 'org.xmind.ui.map.clockwise' })
+    : t('Ústřední téma', [t('Hlavní téma 1'), t('Hlavní téma 2'), t('Hlavní téma 3')], { structureClass: 'org.xmind.ui.map.clockwise' });
+  S = { name: sample ? 'ukázka.xmind' : 'Nová mapa.xmind', files: new Map(), sheets: [{ id: uid(), class: 'sheet', title: 'List 1', rootTopic: root }], sheet: 0, sel: null, dirty: false, handle: null, sample };
+  undoS = []; redoS = []; autoFit = true;
+  status(); renderTabs(); render(); fit(false); panel();
+}
+
+/* ---------- Zdroje (obrázky, přílohy) ---------- */
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf' };
+function resUrl(src){
+  if (!src) return null;
+  if (!src.startsWith('xap:')) return /^(https?:|data:)/.test(src) ? src : null;
+  const p = src.slice(4); if (blobs.has(p)) return blobs.get(p);
+  const d = S.files.get(p); if (!d) return null;
+  const u = URL.createObjectURL(new Blob([d], { type: MIME[p.split('.').pop().toLowerCase()] || 'application/octet-stream' }));
+  blobs.set(p, u); return u;
+}
+
+/* ---------- Vykreslení ---------- */
+const ICON = {
+  note: '<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 1.75h6l3 3v9.5h-9z"/><path d="M5.5 7.5h5M5.5 10.5h5"/></svg>',
+  link: '<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.6 2.6 0 013.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 01-3.7-3.7L5.3 7.8"/></svg>',
+  clip: '<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10.5 4.5l-5 5a1.4 1.4 0 002 2l5.5-5.5a2.8 2.8 0 00-4-4L3.5 7.5a4.2 4.2 0 006 6l4-4"/></svg>'
+};
+const MKC = { priority: '#e4572e', task: '#2e86ab', smiley: '#e09f1f', flag: '#c2412d', star: '#e09f1f', people: '#6a994e', arrow: '#3d5a80', symbol: '#8f5bd6' };
+function markerEl(id){
+  const s = document.createElement('span'); s.className = 'mk';
+  const [g, v] = String(id).split('-'); s.style.setProperty('--m', MKC[g] || '#888');
+  s.textContent = g === 'priority' ? v : g === 'task' ? (v === 'done' ? '✓' : (v || '').replace(/\D.*$/, '') || '·') : (g || '?')[0].toUpperCase();
+  s.title = id; return s;
+}
+function nodeEl(t, lvl, color, det){
+  const el = document.createElement('div');
+  el.className = 'node ' + (lvl === 0 ? 'l0' : lvl === 1 ? 'l1' : 'ln') + (det ? ' det' : '');
+  el.dataset.id = t.id; el.style.setProperty('--c', color);
+  if (t.image?.src) {
+    const u = resUrl(t.image.src);
+    if (u) { const im = document.createElement('img'); im.src = u; im.draggable = false;
+      const nat = t.image.width && t.image.height ? [t.image.width, t.image.height] : natSize.get(u);
+      if (nat) { const w = Math.min(nat[0], 270); im.style.width = w + 'px'; im.style.height = Math.round(nat[1] * w / nat[0]) + 'px'; }
+      else { im.style.width = '200px'; im.onload = () => { natSize.set(u, [im.naturalWidth || 200, im.naturalHeight || 150]); schedule(); }; }
+      el.append(im); }
+  }
+  const s = document.createElement('span'); s.className = 't';
+  if (t.title != null && t.title !== '') s.textContent = t.title;
+  else if (!t.image) { s.textContent = 'bez názvu'; s.classList.add('ph'); }
+  el.append(s);
+  const m = document.createElement('div'); m.className = 'meta';
+  for (const mk of t.markers || []) m.append(markerEl(mk.markerId));
+  if (t.notes) m.insertAdjacentHTML('beforeend', ICON.note);
+  if (t.href) m.insertAdjacentHTML('beforeend', t.href.startsWith('xap:') ? ICON.clip : ICON.link);
+  for (const l of t.labels || []) { const b = document.createElement('span'); b.className = 'lab'; b.textContent = l; m.append(b); }
+  el.append(m);
+  const n = (t.children?.attached || []).length;
+  if (n && lvl > 0) { const f = document.createElement('button'); f.className = 'fold' + (t.branch === 'folded' ? '' : ' open'); f.textContent = t.branch === 'folded' ? n : '−'; f.title = t.branch === 'folded' ? 'Rozbalit' : 'Sbalit'; f.tabIndex = -1; el.append(f); }
+  if (S.sel === t.id) el.classList.add('sel');
+  world.append(el); els.set(t.id, el);
+  return el;
+}
+function render(){
+  if (!sheet()) return;
+  index();
+  for (const e of els.values()) e.remove(); els.clear(); L = new Map();
+  const r = sheet().rootTopic;
+  const build = (t, lvl, color, det) => {
+    nodeEl(t, lvl, color, det);
+    kids(t).forEach((c, i) => build(c, lvl + 1, lvl === 0 ? PAL[i % PAL.length] : color, det));
+  };
+  nodeEl(r, 0, 'var(--ink)');
+  const ra = r.branch === 'folded' ? [] : (r.children?.attached || []);
+  ra.forEach((c, i) => build(c, 1, PAL[i % PAL.length], false));
+  const rd = r.children?.detached || [];
+  rd.forEach((c, i) => build(c, 1, PAL[(ra.length + i) % PAL.length], true));
+  for (const [id, el] of els) L.set(id, { w: el.offsetWidth, h: el.offsetHeight });
+  // rozměry podstromů
+  const sub = t => { const g = L.get(t.id), k = kids(t); const s = k.reduce((a, c) => a + sub(c), 0) + VG * Math.max(0, k.length - 1); return g.sh = Math.max(g.h, s); };
+  const place = (t, x, yc, dir) => {
+    const g = L.get(t.id); g.dir = dir; g.x = dir > 0 ? x : x - g.w; g.y = yc - g.h / 2;
+    const k = kids(t); let y = yc - (k.reduce((a, c) => a + L.get(c.id).sh, 0) + VG * Math.max(0, k.length - 1)) / 2;
+    const nx = dir > 0 ? g.x + g.w + HG : g.x - HG;
+    for (const c of k) { const h = L.get(c.id).sh; place(c, nx, y + h / 2, dir); y += h + VG; }
+  };
+  const rg = L.get(r.id); rg.x = -rg.w / 2; rg.y = -rg.h / 2; rg.dir = 0;
+  ra.forEach(sub);
+  const sc = r.structureClass || '';
+  let right = ra, left = [];
+  if (/logic\.left/.test(sc)) { right = []; left = ra; }
+  else if (!/logic\.right|tree|org-chart|fishbone|timeline|tree-table|brace/.test(sc) && ra.length > 1) {
+    const tot = ra.reduce((a, c) => a + L.get(c.id).sh, 0); let acc = 0, cut = 0;
+    while (cut < ra.length - 1 && acc + L.get(ra[cut].id).sh / 2 < tot / 2) acc += L.get(ra[cut++].id).sh;
+    cut = Math.max(cut, Math.ceil(ra.length / 2) - (ra.length > 3 ? 1 : 0)); cut = Math.min(Math.max(cut, 1), ra.length - 1);
+    right = ra.slice(0, cut); left = ra.slice(cut).reverse();
+  }
+  const side = (list, dir) => {
+    const tot = list.reduce((a, c) => a + L.get(c.id).sh, 0) + VG * 2 * Math.max(0, list.length - 1);
+    let y = -tot / 2; const x = dir > 0 ? rg.x + rg.w + HG * 1.6 : rg.x - HG * 1.6;
+    for (const c of list) { const h = L.get(c.id).sh; place(c, x, y + h / 2, dir); y += h + VG * 2; }
+  };
+  side(right, 1); side(left, -1);
+  // volná témata
+  if (rd.length) {
+    let maxY = -Infinity; for (const g of L.values()) if (g.x != null) maxY = Math.max(maxY, g.y + g.h);
+    let y = maxY + 60;
+    for (const c of rd) { sub(c); const p = c.position; if (p && typeof p.x === 'number') place(c, p.x, p.y, 1); else { place(c, rg.x, y + L.get(c.id).sh / 2, 1); y += L.get(c.id).sh + 30; } }
+  }
+  for (const [id, el] of els) { const g = L.get(id); el.style.transform = `translate(${g.x}px,${g.y}px)`; el.classList.toggle('r', g.dir > 0); el.classList.toggle('lf', g.dir < 0); }
+  // spojnice
+  let svg = '';
+  const wire = (p, c, color, lvl) => {
+    const a = L.get(p.id), b = L.get(c.id); const dir = b.dir;
+    const sx = lvl === 0 ? a.x + a.w / 2 : dir > 0 ? a.x + a.w : a.x, sy = a.y + a.h / 2;
+    const ex = dir > 0 ? b.x : b.x + b.w, ey = b.y + b.h / 2, mx = (sx + ex) / 2;
+    svg += `<path d="M${sx} ${sy}C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}" fill="none" stroke="${color}" stroke-opacity=".6" stroke-width="${lvl === 0 ? 2.5 : lvl === 1 ? 1.75 : 1.25}" stroke-linecap="round"/>`;
+  };
+  const walkW = (t, lvl, color) => kids(t).forEach((c, i) => { const col = lvl === 0 ? PAL[i % PAL.length] : color; wire(t, c, col, lvl); walkW(c, lvl + 1, col); });
+  walkW(r, 0, '');
+  rd.forEach((c, i) => walkW(c, 1, PAL[(ra.length + i) % PAL.length]));
+  for (const rel of sheet().relationships || []) {
+    const a = L.get(rel.end1Id), b = L.get(rel.end2Id); if (!a || !b) continue;
+    const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, cx = (ax + bx) / 2, cy = Math.min(ay, by) - 60;
+    svg += `<path d="M${ax} ${ay}Q${cx} ${cy} ${bx} ${by}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    if (rel.title) svg += `<text class="rel" x="${cx}" y="${(ay + by) / 4 + cy / 2 - 4}" text-anchor="middle">${esc(rel.title)}</text>`;
+  }
+  wires.innerHTML = svg;
+  if (S.sel && !els.has(S.sel)) { S.sel = null; panel(); }
+  applySearch(false);
+  if (autoFit) fit(false);
+}
+let rt = 0; const schedule = () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(render); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- Pohled ---------- */
+function applyTf(anim){ world.classList.toggle('anim', !!anim); world.style.transform = `translate(${tf.x}px,${tf.y}px) scale(${tf.s})`; $('zl').textContent = Math.round(tf.s * 100) + ' %'; }
+function bounds(){ let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const g of L.values()) { if (g.x == null) continue; a = Math.min(a, g.x); b = Math.min(b, g.y); c = Math.max(c, g.x + g.w); d = Math.max(d, g.y + g.h); } return { a, b, c, d }; }
+function fit(anim = true){
+  const { a, b, c, d } = bounds(); if (!isFinite(a)) return;
+  const vw = view.clientWidth, vh = view.clientHeight;
+  tf.s = Math.min(1, (vw - 40) / (c - a), (vh - 40) / (d - b)); tf.s = Math.max(tf.s, 0.1);
+  tf.x = vw / 2 - (a + c) / 2 * tf.s; tf.y = vh / 2 - (b + d) / 2 * tf.s; applyTf(anim);
+}
+function zoomAt(f, px = view.clientWidth / 2, py = view.clientHeight / 2){
+  autoFit = false;
+  const s = Math.min(3, Math.max(0.1, tf.s * f)); tf.x = px - (px - tf.x) * s / tf.s; tf.y = py - (py - tf.y) * s / tf.s; tf.s = s; applyTf();
+}
+function reveal(id){
+  const g = L.get(id); if (!g) return; const vw = view.clientWidth, vh = view.clientHeight;
+  const x1 = tf.x + g.x * tf.s, y1 = tf.y + g.y * tf.s, x2 = x1 + g.w * tf.s, y2 = y1 + g.h * tf.s;
+  if (x1 < 20 || y1 < 20 || x2 > vw - 20 || y2 > vh - 20) { tf.x = vw / 2 - (g.x + g.w / 2) * tf.s; tf.y = vh / 2 - (g.y + g.h / 2) * tf.s; applyTf(true); }
+}
+
+/* ---------- Úpravy + historie ---------- */
+function pushUndo(){ undoS.push(JSON.stringify({ sheets: S.sheets, sheet: S.sheet })); if (undoS.length > 200) undoS.shift(); redoS = []; btns(); }
+function dirty(){ S.dirty = true; status(); }
+function change(fn){ pushUndo(); fn(); dirty(); renderTabs(); render(); panel(); }
+function restore(from, to){
+  if (!from.length) return; to.push(JSON.stringify({ sheets: S.sheets, sheet: S.sheet }));
+  const st = JSON.parse(from.pop()); S.sheets = st.sheets; S.sheet = Math.min(st.sheet, S.sheets.length - 1);
+  dirty(); renderTabs(); render(); panel(); btns();
+}
+function btns(){ $('b-undo').disabled = !undoS.length; $('b-redo').disabled = !redoS.length; }
+function select(id, scroll){
+  if (S.sel === id) return; els.get(S.sel)?.classList.remove('sel'); S.sel = id; els.get(id)?.classList.add('sel');
+  editSession = false; panel(); if (scroll && id) reveal(id);
+}
+const newTopic = () => ({ id: uid(), class: 'topic', title: 'Nové téma' });
+function addChild(id){
+  const t = topicById(id); if (!t) return; const n = newTopic();
+  change(() => { t.children ??= {}; (t.children.attached ??= []).push(n); delete t.branch; });
+  select(n.id, true); startEdit(n.id);
+}
+function addSibling(id){
+  const e = parentOf.get(id); if (!e?.p) return addChild(id);
+  const n = newTopic(); change(() => e.list.splice(e.list.indexOf(topicById(id)) + 1, 0, n));
+  select(n.id, true); startEdit(n.id);
+}
+function cleanup(t){ if (!t?.children) return; for (const k of ['attached', 'detached']) if (t.children[k] && !t.children[k].length) delete t.children[k]; if (!Object.keys(t.children).length) delete t.children; }
+function remove(id){
+  const e = parentOf.get(id); if (!e?.p) { toast('Ústřední téma nelze smazat.'); return; }
+  const t = topicById(id), dead = new Set(); const walk = x => { dead.add(x.id); kidsAll(x).forEach(walk); }; walk(t);
+  const i = e.list.indexOf(t), next = e.list[i + 1] || e.list[i - 1] || e.p;
+  change(() => { e.list.splice(i, 1); cleanup(e.p); const sh = sheet(); if (sh.relationships) sh.relationships = sh.relationships.filter(r => !dead.has(r.end1Id) && !dead.has(r.end2Id)); });
+  select(next.id, true);
+}
+function toggleFold(id){
+  const t = topicById(id); if (!t?.children?.attached?.length) return;
+  change(() => { if (t.branch === 'folded') delete t.branch; else t.branch = 'folded'; });
+}
+function move(id, target){
+  const e = parentOf.get(id), t = topicById(id), tt = topicById(target);
+  if (!e?.p || !tt || id === target) return;
+  for (let p = target; p; p = parentOf.get(p)?.p?.id) if (p === id) { toast('Téma nelze přesunout do vlastní větve.'); return; }
+  change(() => { e.list.splice(e.list.indexOf(t), 1); cleanup(e.p); delete t.position; tt.children ??= {}; (tt.children.attached ??= []).push(t); delete tt.branch; });
+  select(id, true);
+}
+function reorder(id, d){
+  const e = parentOf.get(id); if (!e?.p) return; const i = e.list.findIndex(x => x.id === id), j = i + d;
+  if (j < 0 || j >= e.list.length) return;
+  change(() => { const [x] = e.list.splice(i, 1); e.list.splice(j, 0, x); });
+}
+function startEdit(id){
+  const el = els.get(id); if (!el) return; const s = el.querySelector('.t'), t = topicById(id);
+  editing = { id, old: t.title ?? '' };
+  s.classList.remove('ph'); s.textContent = t.title ?? '';
+  s.contentEditable = 'plaintext-only'; if (s.contentEditable !== 'plaintext-only') s.contentEditable = 'true';
+  s.focus(); const r = document.createRange(); r.selectNodeContents(s); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
+  const done = ok => {
+    s.removeEventListener('blur', onBlur); s.removeEventListener('keydown', onKey);
+    const v = s.innerText.replace(/\n$/, ''); editing = null; s.removeAttribute('contenteditable');
+    if (ok && v !== (t.title ?? '')) change(() => { t.title = v; }); else render();
+    view.focus({ preventScroll: true });
+  };
+  const onBlur = () => done(true);
+  const onKey = ev => { ev.stopPropagation(); if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); done(true); } else if (ev.key === 'Escape') { ev.preventDefault(); done(false); } };
+  s.addEventListener('blur', onBlur); s.addEventListener('keydown', onKey);
+}
+
+/* ---------- Panel ---------- */
+const notesText = n => n?.plain?.content ?? (n?.realHTML?.content ? new DOMParser().parseFromString(n.realHTML.content.replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent : '');
+function panel(){
+  const t = S.sel && topicById(S.sel);
+  $('empty').hidden = !!t; $('props').hidden = !t; if (!t) return;
+  const set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v; };
+  set('f-title', t.title ?? ''); set('f-notes', notesText(t.notes)); set('f-labels', (t.labels || []).join(', '));
+  const xap = t.href?.startsWith('xap:');
+  set('f-href', xap ? 'Příloha: ' + (t.title || t.href.split('/').pop()) : t.href || '');
+  $('f-href').readOnly = !!xap;
+  const la = $('linkacts'); la.innerHTML = '';
+  if (xap) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Stáhnout přílohu'; b.onclick = () => saveRes(t); la.append(b); }
+  else if (/^https?:\/\//.test(t.href || '')) { const a = document.createElement('a'); a.className = 'btn'; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; a.href = t.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Otevřít odkaz'; la.append(a); }
+  if (t.href) { const b = document.createElement('button'); b.className = 'btn warn'; b.textContent = 'Odebrat odkaz'; b.onclick = () => change(() => delete t.href); la.append(b); }
+  const ib = $('imgbox'); ib.innerHTML = ''; const u = t.image && resUrl(t.image.src);
+  if (u) { const im = document.createElement('img'); im.src = u; ib.append(im); }
+  $('p-noimg').hidden = !t.image;
+  const hasK = !!t.children?.attached?.length; $('p-fold').hidden = !hasK || !parentOf.get(t.id)?.p; $('p-fold').textContent = t.branch === 'folded' ? 'Rozbalit' : 'Sbalit';
+  $('p-del').hidden = !parentOf.get(t.id)?.p; $('p-sib').hidden = !parentOf.get(t.id)?.p;
+}
+function live(fn){
+  const t = S.sel && topicById(S.sel); if (!t) return;
+  if (!editSession) { pushUndo(); editSession = true; }
+  fn(t); dirty(); schedule();
+}
+function setNotes(t, v){
+  if (!v.trim()) { delete t.notes; return; }
+  const html = '<div>' + esc(v).replace(/\n/g, '<br>') + '</div>';
+  const had = t.notes || {}; t.notes = { ...had, plain: { content: v }, realHTML: { content: html } };
+  if (had.html) t.notes.html = { content: { paragraphs: v.split('\n').map(l => ({ spans: [{ text: l }] })) } };
+}
+$('f-title').addEventListener('input', e => live(t => t.title = e.target.value));
+$('f-notes').addEventListener('input', e => live(t => setNotes(t, e.target.value)));
+$('f-labels').addEventListener('input', e => live(t => { const l = e.target.value.split(',').map(s => s.trim()).filter(Boolean); if (l.length) t.labels = l; else delete t.labels; }));
+$('f-href').addEventListener('input', e => live(t => { if (t.href?.startsWith('xap:')) return; const v = e.target.value.trim(); if (v) t.href = v; else delete t.href; }));
+for (const id of ['f-title', 'f-notes', 'f-labels', 'f-href']) $(id).addEventListener('blur', () => { editSession = false; panel(); });
+$('p-child').onclick = () => S.sel && addChild(S.sel);
+$('p-sib').onclick = () => S.sel && addSibling(S.sel);
+$('p-del').onclick = () => S.sel && remove(S.sel);
+$('p-fold').onclick = () => S.sel && toggleFold(S.sel);
+$('p-noimg').onclick = () => { const t = topicById(S.sel); if (t) change(() => delete t.image); };
+$('p-img').onclick = () => $('fimg').click();
+$('fimg').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; const t = S.sel && topicById(S.sel); if (!f || !t) return;
+  const data = new Uint8Array(await f.arrayBuffer());
+  const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const ext = (f.name.split('.').pop() || 'png').toLowerCase(), path = `resources/${hex}.${ext}`;
+  S.files.set(path, data);
+  const im = new Image(); im.src = resUrl('xap:' + path); await im.decode().catch(() => {});
+  let w = im.naturalWidth || 200, h = im.naturalHeight || 150; if (w > 300) { h = Math.round(h * 300 / w); w = 300; }
+  change(() => t.image = { src: 'xap:' + path, width: w, height: h });
+};
+
+/* ---------- Ukládání ---------- */
+let inFrame = false; try { inFrame = window.top !== window; } catch { inFrame = true; }
+const dlP = window.claude?.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null);
+async function buildBlob(){
+  const files = new Map(S.files);
+  files.set('content.json', TE.encode(JSON.stringify(S.sheets)));
+  let meta = {}; try { meta = JSON.parse(TD.decode(files.get('metadata.json'))); } catch {}
+  meta.dataStructureVersion ??= '2'; meta.layoutEngineVersion ??= '3'; meta.creator ??= { name: 'XMind web editor', version: '1.0' };
+  meta.activeSheetId = sheet().id; files.set('metadata.json', TE.encode(JSON.stringify(meta)));
+  let man = {}; try { man = JSON.parse(TD.decode(files.get('manifest.json'))); } catch {}
+  man['file-entries'] ??= {}; for (const k of files.keys()) if (k !== 'manifest.json') man['file-entries'][k] ??= {};
+  files.set('manifest.json', TE.encode(JSON.stringify(man)));
+  const order = ['content.json', 'metadata.json', 'manifest.json'];
+  const keys = [...order.filter(k => files.has(k)), ...[...files.keys()].filter(k => !order.includes(k))];
+  return zip(keys.map(k => [k, files.get(k)]));
+}
+async function deliver(blob, name, asNew){
+  if (S.handle && !asNew) {
+    try { const w = await S.handle.createWritable(); await w.write(blob); await w.close(); return 'Uloženo do ' + S.handle.name; }
+    catch (e) { if (e.name === 'AbortError' || e.name === 'NotAllowedError') return null; }
+  }
+  if (window.showSaveFilePicker && !inFrame) {
+    try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'XMind', accept: { 'application/vnd.xmind.workbook': ['.xmind'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close(); S.handle = h; S.name = h.name; return 'Uloženo jako ' + h.name; }
+    catch (e) { if (e.name === 'AbortError') return null; }
+  }
+  if (inFrame) {
+    const d = await dlP;
+    if (d) { try { await d.save({ filename: name, data: blob }); return 'Staženo jako ' + name; } catch (e) { return 'Stažení bylo zrušeno nebo odmítnuto.'; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'Staženo jako ' + name;
+}
+async function save(asNew){
+  if (editing) document.activeElement.blur();
+  try {
+    const name = /\.xmind$/i.test(S.name) ? S.name : S.name + '.xmind';
+    const msg = await deliver(await buildBlob(), name, asNew);
+    if (msg) { if (!/zrušeno/.test(msg)) { S.dirty = false; status(); } toast(msg); }
+  } catch (e) { console.error(e); toast('Uložení selhalo: ' + e.message, 5000); }
+}
+async function saveRes(t){
+  const p = t.href.slice(4), d = S.files.get(p); if (!d) return toast('Příloha v souboru chybí.');
+  const ext = p.split('.').pop(), base = (t.title || 'priloha').replace(/[\\/:*?"<>|]/g, '_');
+  const name = base.toLowerCase().endsWith('.' + ext) ? base : base + '.' + ext;
+  const blob = new Blob([d], { type: MIME[ext] || 'application/octet-stream' });
+  const dl = inFrame ? await dlP : null;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); } catch {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- Listy ---------- */
+function renderTabs(){
+  const box = $('tabs'); box.innerHTML = '';
+  S.sheets.forEach((sh, i) => {
+    const b = document.createElement('button'); b.className = 'tab' + (i === S.sheet ? ' on' : '');
+    const s = document.createElement('span'); s.textContent = sh.title || 'List ' + (i + 1); b.append(s);
+    b.title = 'Dvojklikem přejmenujete';
+    b.onclick = () => { if (i !== S.sheet) { S.sheet = i; S.sel = null; renderTabs(); render(); fit(false); panel(); } };
+    b.ondblclick = () => {
+      const inp = document.createElement('input'); inp.value = sh.title || ''; b.replaceChildren(inp); inp.focus(); inp.select();
+      const fin = ok => { inp.onblur = null; if (ok && inp.value.trim() && inp.value !== sh.title) change(() => sh.title = inp.value.trim()); else renderTabs(); };
+      inp.onblur = () => fin(true); inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); };
+    };
+    if (S.sheets.length > 1 && i === S.sheet) {
+      const x = document.createElement('span'); x.className = 'x'; x.textContent = '×'; x.title = 'Smazat list (lze vrátit přes Zpět)';
+      x.onclick = e => { e.stopPropagation(); change(() => { S.sheets.splice(i, 1); S.sheet = Math.max(0, i - 1); }); fit(false); };
+      b.append(x);
+    }
+    box.append(b);
+  });
+}
+$('b-addsheet').onclick = () => {
+  change(() => { S.sheets.push({ id: uid(), class: 'sheet', title: 'List ' + (S.sheets.length + 1), rootTopic: { id: uid(), class: 'topic', title: 'Ústřední téma', structureClass: 'org.xmind.ui.map.clockwise' } }); S.sheet = S.sheets.length - 1; S.sel = null; });
+  fit(false);
+};
+
+/* ---------- Hledání ---------- */
+let hits = [], hitI = -1;
+function allTopics(){ const out = []; const w = t => { out.push(t); kidsAll(t).forEach(w); }; if (sheet()) w(sheet().rootTopic); return out; }
+function applySearch(recompute = true){
+  const q = $('search').value.trim().toLowerCase();
+  if (recompute) { hits = q ? allTopics().filter(t => ((t.title || '') + '\n' + notesText(t.notes) + '\n' + (t.labels || []).join(' ')).toLowerCase().includes(q)).map(t => t.id) : []; hitI = -1; }
+  const hs = new Set(hits); for (const [id, el] of els) el.classList.toggle('hit', hs.has(id));
+  $('hits').textContent = q ? (hits.length ? (hitI >= 0 ? hitI + 1 + '/' : '') + hits.length : '0') : '';
+}
+function nextHit(d = 1){
+  if (!hits.length) return; hitI = (hitI + d + hits.length) % hits.length; const id = hits[hitI];
+  let folded = false; for (let p = parentOf.get(id)?.p; p; p = parentOf.get(p.id)?.p) if (p.branch === 'folded') { delete p.branch; folded = true; }
+  if (folded) render();
+  select(id, false); reveal(id); applySearch(false);
+}
+$('search').addEventListener('input', () => applySearch(true));
+$('search').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); nextHit(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') { $('search').value = ''; applySearch(true); view.focus(); } });
+
+/* ---------- Myš, dotyk, přetažení ---------- */
+view.tabIndex = 0;
+let drag = null;
+view.addEventListener('pointerdown', e => {
+  autoFit = false;
+  if (e.button !== 0 || editing) return;
+  const fold = e.target.closest('.fold'); if (fold) { e.stopPropagation(); toggleFold(fold.parentElement.dataset.id); return; }
+  const n = e.target.closest('.node');
+  drag = { n, id: n?.dataset.id, x0: e.clientX, y0: e.clientY, tx: tf.x, ty: tf.y, moved: false, pid: e.pointerId };
+  if (!n) view.classList.add('pan');
+  view.setPointerCapture(e.pointerId);
+});
+let dropT = null;
+view.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  if (!drag.n) { tf.x = drag.tx + dx; tf.y = drag.ty + dy; applyTf(); return; }
+  if (!parentOf.get(drag.id)?.p) return;
+  const g = $('ghost'); if (g.style.display !== 'block') { g.textContent = topicById(drag.id)?.title || 'téma'; g.style.display = 'block'; drag.n.classList.add('drag'); }
+  g.style.left = e.clientX + 12 + 'px'; g.style.top = e.clientY + 12 + 'px';
+  const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node');
+  if (dropT !== t) { dropT?.classList.remove('drop'); dropT = t && t !== drag.n ? t : null; dropT?.classList.add('drop'); }
+});
+const endDrag = e => {
+  if (!drag) return; const d = drag; drag = null; view.classList.remove('pan');
+  $('ghost').style.display = 'none'; d.n?.classList.remove('drag'); dropT?.classList.remove('drop');
+  if (d.moved && d.n && dropT) move(d.id, dropT.dataset.id);
+  else if (!d.moved) { if (d.n) select(d.id); else select(null); view.focus({ preventScroll: true }); }
+  dropT = null;
+};
+view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
+view.addEventListener('dblclick', e => { const n = e.target.closest('.node'); if (n && !e.target.closest('.fold')) { select(n.dataset.id); startEdit(n.dataset.id); } });
+view.addEventListener('wheel', e => {
+  e.preventDefault(); autoFit = false; const r = view.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+  else { tf.x -= e.deltaX; tf.y -= e.deltaY; applyTf(); }
+}, { passive: false });
+$('b-zin').onclick = () => zoomAt(1.2); $('b-zout').onclick = () => zoomAt(1 / 1.2); $('b-fit').onclick = () => fit();
+
+function nav(dir){
+  const a = L.get(S.sel); if (!a) { select(sheet().rootTopic.id); return; }
+  const ax = a.x + a.w / 2, ay = a.y + a.h / 2; let best = null, bs = Infinity;
+  for (const [id, b] of L) {
+    if (id === S.sel || b.x == null) continue; const dx = b.x + b.w / 2 - ax, dy = b.y + b.h / 2 - ay;
+    const p = dir === 'ArrowRight' ? dx : dir === 'ArrowLeft' ? -dx : dir === 'ArrowDown' ? dy : -dy;
+    const q = dir === 'ArrowRight' || dir === 'ArrowLeft' ? Math.abs(dy) : Math.abs(dx);
+    if (p <= 4) continue; const s = p + q * 2.5; if (s < bs) { bs = s; best = id; }
+  }
+  if (best) select(best, true);
+}
+
+/* ---------- Klávesnice ---------- */
+addEventListener('keydown', e => {
+  autoFit = false;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && k === 's') { e.preventDefault(); save(e.shiftKey); return; }
+  if (mod && k === 'o') { e.preventDefault(); openDlg(); return; }
+  if (mod && k === 'f') { e.preventDefault(); $('search').focus(); $('search').select(); return; }
+  const inField = /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || editing;
+  if (inField) return;
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? restore(redoS, undoS) : restore(undoS, redoS); return; }
+  if (mod && k === 'y') { e.preventDefault(); restore(redoS, undoS); return; }
+  if (mod && k === '0') { e.preventDefault(); fit(); return; }
+  if (mod && (k === '=' || k === '+')) { e.preventDefault(); zoomAt(1.2); return; }
+  if (mod && k === '-') { e.preventDefault(); zoomAt(1 / 1.2); return; }
+  const id = S.sel; if (!id) { if (e.key.startsWith('Arrow')) { e.preventDefault(); select(sheet().rootTopic.id, true); } return; }
+  if (mod && k === '/') { e.preventDefault(); toggleFold(id); }
+  else if (e.key === 'Tab' || e.key === 'Insert') { e.preventDefault(); addChild(id); }
+  else if (e.key === 'Enter') { e.preventDefault(); addSibling(id); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(id); }
+  else if (e.key === 'F2' || e.key === ' ') { e.preventDefault(); startEdit(id); }
+  else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); reorder(id, e.key === 'ArrowUp' ? -1 : 1); }
+  else if (e.key.startsWith('Arrow')) { e.preventDefault(); nav(e.key); }
+  else if (e.key === 'Escape') select(null);
+});
+
+/* ---------- Otevírání souborů ---------- */
+async function openDlg(){
+  if (window.showOpenFilePicker && !inFrame) {
+    try { const [h] = await showOpenFilePicker({ types: [{ description: 'XMind', accept: { 'application/vnd.xmind.workbook': ['.xmind'] } }] }); return loadFile(await h.getFile(), h); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  $('fi').click();
+}
+$('b-open').onclick = openDlg;
+$('fi').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadFile(f); };
+$('b-save').onclick = () => save(false); $('b-saveas').onclick = () => save(true);
+$('b-new').onclick = async () => { if (!S.dirty || await ask('Máte neuložené změny. Opravdu začít novou mapu?')) newDoc(false); };
+$('b-undo').onclick = () => restore(undoS, redoS); $('b-redo').onclick = () => restore(redoS, undoS);
+let dz = 0;
+addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dz++; document.body.classList.add('dz'); e.preventDefault(); } });
+addEventListener('dragleave', () => { if (--dz <= 0) { dz = 0; document.body.classList.remove('dz'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => {
+  e.preventDefault(); dz = 0; document.body.classList.remove('dz');
+  const it = [...e.dataTransfer.items].find(i => i.kind === 'file'); if (!it) return;
+  let h = null; try { if (it.getAsFileSystemHandle && !inFrame) h = await it.getAsFileSystemHandle(); } catch {}
+  const f = it.getAsFile(); if (f) loadFile(f, h && h.kind === 'file' ? h : null);
+});
+addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('resize', () => applyTf());
+
+/* ---------- Drobnosti ---------- */
+function status(){
+  $('fname').textContent = S.name; $('fname').classList.toggle('dirty', S.dirty);
+  const n = allTopics().length;
+  $('status').textContent = S.sample ? 'Ukázková mapa – otevřete svůj .xmind soubor' : n + ' témat';
+  document.title = (S.dirty ? '• ' : '') + S.name.replace(/\.xmind$/i, '') + ' – Juchyho debilní mind mapy';
+  btns();
+}
+let tt = 0;
+function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', ms); }
+function ask(msg){
+  const d = $('dlg'); $('dlg-t').textContent = msg;
+  return new Promise(res => { $('dlg-yes').onclick = () => { d.close(); res(true); }; $('dlg-no').onclick = () => { d.close(); res(false); }; d.oncancel = () => res(false); d.showModal(); });
+}
+
+const setTheme = t => { document.documentElement.dataset.theme = t; $('b-theme').textContent = t === 'dark' ? 'Světlý' : 'Tmavý'; try { localStorage.setItem('mm-theme', t); } catch {} };
+let th = null; try { th = localStorage.getItem('mm-theme'); } catch {}
+setTheme(th === 'dark' || th === 'light' ? th : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+$('b-theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+newDoc(true);
+}
+</script>
+</body>
+</html>
