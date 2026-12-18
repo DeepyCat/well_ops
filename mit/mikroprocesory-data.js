@@ -2,6 +2,14 @@
 window.ZAPISNIK_DATA = {
   "zadani": [
     {
+      "id": "2xt8f0tu",
+      "title": "St - 7 seg + klav posuv",
+      "desc": "posuv siplae",
+      "done": false,
+      "lang": "",
+      "code": "/*\n * data_pracovac_neregistr_neco_nevim_chcu_dom.c\n * Created: 24.09.2024 17:14:31\n * Author : Lenovo L450\n */\n\n#include <avr/io.h>\n#include <avr/interrupt.h>\n#define F_CPU 16000000UL\n#include <util/delay.h>\n\nvolatile int i = 0;\nvolatile int video[6] = {1, 2, 3, 4, 5, 6};\n\nconst unsigned char segmenty[17] = {\n\t0xC0, 0xF9, 0xA4, 0xB0, 0x99, 0x92, 0x82, 0xF8,\n\t0x80, 0x90, 0x88, 0x83, 0xC6, 0xC6, 0xA1, 0x86, 0x8E\n};\n\nISR(TIMER0_COMPA_vect)\n{\n\tPORTD = ~(1 << i);\n\tPORTB = segmenty[video[i]];\n\ti++;\n\tif (i > 5)\n\t\ti = 0;\n}\n\nchar klav()\n{\n\tchar vystup[16] = {1, 2, 3, 10, 4, 5, 6, 11, 7, 8, 9, 12, 14, 0, 15, 13};\n\tint pokusy = 0;\n\n\tfor (int radek = 3; radek >= 0; radek--)\n\t{\n\t\tPORTE = ~(1 << radek);\n\t\t_delay_us(1);\n\t\tfor (int sloupce = 4; sloupce < 8; sloupce++)\n\t\t{\n\t\t\tif (~PINE & (1 << sloupce))\n\t\t\t{\n\t\t\t\treturn vystup[pokusy];\n\t\t\t}\n\t\t\tpokusy++;\n\t\t}\n\t}\n\treturn 255;\n}\n\nint main(void)\n{\n\tDDRD = 0xff;\n\tDDRB = 0xff;\n\tDDRE = 0x0f;\n\n\tTCCR0A = 0b00000010;\n\tTCCR0B = 0x05;\n\tOCR0A = 78;\n\tTIMSK0 |= (1 << OCIE0A); // pořád nevím co toto dělá\n\n\tsei(); // Nastavi I. bit\n\t// cei(); Nuluje I. bit\n\n\twhile (1)\n\t{\n\t\tchar stisk = klav();\n\t\tif (stisk != 255)\n\t\t{\n\t\t\tfor (int sdf = 0; sdf < 5; sdf++)\n\t\t\t{\n\t\t\t\tvideo[sdf] = video[sdf + 1];\n\t\t\t}\n\t\t\tvideo[5] = stisk;\n\t\t\twhile (klav() != 255);\n\t\t\t_delay_ms(1);\n\t\t}\n\t}\n}"
+    },
+    {
       "id": "0324fqtj",
       "title": "St - dynamický display",
       "desc": "prostě čísla na té sedmi segmentovce",
