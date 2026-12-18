@@ -1191,15 +1191,9 @@
     </div>
 
     <script src="/js/ops-stats.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script>
     (() => {
         'use strict';
-
-        const SUPABASE_URL = (window.OPS_STATS && window.OPS_STATS.config && window.OPS_STATS.config.url)
-            || 'https://xtrykhppxqngfaqadypr.supabase.co';
-        const SUPABASE_KEY = (window.OPS_STATS && window.OPS_STATS.config && window.OPS_STATS.config.anonKey)
-            || 'sb_publishable_mTi5-8yRt7OqqLW5axZK8g_2lmsZCIO';
 
         const CHANNEL_NAME = 'ops-live-stream-v1';
         const MAX_VIEWERS = 25;
@@ -2469,82 +2463,134 @@
             updateUiControls();
         }
 
-        /* ---------- INICIALIZACE REALTIME ---------- */
+        /* ---------- INICIALIZACE REALTIME (LOKÁLNÍ WEBSOCKET) ---------- */
+        let wsReconnectTimer = null;
         function initRealtime() {
-            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-                setTopStatus('idle', 'Chybí Supabase SDK');
-                setConnInfo('Nelze načíst realtime klienta');
-                addSystemMessage('Nepodařilo se načíst Supabase Realtime SDK. Zkontroluj připojení k internetu.');
+            if (wsReconnectTimer) {
+                clearTimeout(wsReconnectTimer);
+                wsReconnectTimer = null;
+            }
+
+            const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProto}//${window.location.host}/ws/stream`;
+            let ws;
+            try {
+                ws = new WebSocket(wsUrl);
+            } catch (err) {
+                setTopStatus('idle', 'Chyba WebSocketu');
+                setConnInfo('Nelze navázat realtime spojení');
                 return;
             }
 
-            const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-                realtime: { params: { eventsPerSecond: 20 } }
-            });
+            let latestPresenceState = {};
+            let lastTrackedPayload = null;
 
-            const ch = sb.channel(CHANNEL_NAME, {
-                config: {
-                    broadcast: { self: false },
-                    presence: { key: tabId }
+            const ch = {
+                presenceState() {
+                    return latestPresenceState;
+                },
+                async track(payload) {
+                    lastTrackedPayload = payload;
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'track', key: tabId, payload }));
+                    }
+                },
+                send(msg) {
+                    if (!msg || ws.readyState !== WebSocket.OPEN) return;
+                    ws.send(JSON.stringify({
+                        type: msg.type || 'broadcast',
+                        event: msg.event,
+                        payload: msg.payload
+                    }));
                 }
-            });
+            };
             state.channel = ch;
 
-            ch.on('presence', { event: 'sync' }, handlePresenceSync);
+            ws.addEventListener('open', async () => {
+                state.connected = true;
+                ws.send(JSON.stringify({ type: 'join', key: tabId, channel: CHANNEL_NAME }));
+                if (lastTrackedPayload) {
+                    ws.send(JSON.stringify({ type: 'track', key: tabId, payload: lastTrackedPayload }));
+                }
+                await updatePresence();
+                updateUiControls();
+            });
 
-            ch.on('broadcast', { event: 'viewer-hello' }, ({ payload }) => {
-                if (!isChatOnly && payload && payload.to === tabId && state.isStreaming && payload.from) {
-                    createOfferForViewer(payload.from);
+            ws.addEventListener('message', (ev) => {
+                let msg;
+                try {
+                    msg = JSON.parse(ev.data);
+                } catch {
+                    return;
+                }
+                if (!msg || typeof msg !== 'object') return;
+
+                if (msg.type === 'presence_sync') {
+                    latestPresenceState = msg.state || {};
+                    handlePresenceSync();
+                    return;
+                }
+
+                if (msg.type === 'broadcast') {
+                    const payload = msg.payload;
+                    switch (msg.event) {
+                        case 'viewer-hello':
+                            if (!isChatOnly && payload && payload.to === tabId && state.isStreaming && payload.from) {
+                                createOfferForViewer(payload.from);
+                            }
+                            break;
+                        case 'rtc-offer':
+                            if (!isChatOnly && payload) handleIncomingOffer(payload);
+                            break;
+                        case 'rtc-answer':
+                            if (!isChatOnly && payload) handleIncomingAnswer(payload);
+                            break;
+                        case 'rtc-ice':
+                            if (!isChatOnly && payload) handleIncomingIce(payload);
+                            break;
+                        case 'stream-started':
+                            if (payload && payload.hostTabId !== tabId) {
+                                addSystemMessage(`${payload.name || 'Někdo'} spustil živý stream.`);
+                            }
+                            break;
+                        case 'stream-ended':
+                            if (payload && payload.hostTabId !== tabId && state.activeHost && state.activeHost.tabId === payload.hostTabId) {
+                                addSystemMessage('Stream byl ukončen.');
+                                state.activeHost = null;
+                                closeViewerConnection();
+                                updateUiControls();
+                            }
+                            break;
+                        case 'chat':
+                            if (payload && (payload.text || payload.mediaUrl)) {
+                                addChatMessage(payload);
+                            }
+                            break;
+                        case 'reaction':
+                            if (payload && payload.emoji) {
+                                spawnReaction(payload.emoji, payload.name);
+                            }
+                            break;
+                    }
                 }
             });
 
-            ch.on('broadcast', { event: 'rtc-offer' }, ({ payload }) => {
-                if (!isChatOnly && payload) handleIncomingOffer(payload);
-            });
-
-            ch.on('broadcast', { event: 'rtc-answer' }, ({ payload }) => {
-                if (!isChatOnly && payload) handleIncomingAnswer(payload);
-            });
-
-            ch.on('broadcast', { event: 'rtc-ice' }, ({ payload }) => {
-                if (!isChatOnly && payload) handleIncomingIce(payload);
-            });
-
-            ch.on('broadcast', { event: 'stream-started' }, ({ payload }) => {
-                if (!payload || payload.hostTabId === tabId) return;
-                addSystemMessage(`${payload.name || 'Někdo'} spustil živý stream.`);
-            });
-
-            ch.on('broadcast', { event: 'stream-ended' }, ({ payload }) => {
-                if (!payload || payload.hostTabId === tabId) return;
-                if (state.activeHost && state.activeHost.tabId === payload.hostTabId) {
-                    addSystemMessage('Stream byl ukončen.');
-                    state.activeHost = null;
-                    closeViewerConnection();
-                    updateUiControls();
+            const onDisconnect = () => {
+                if (state.channel !== ch) return;
+                state.connected = false;
+                updateUiControls();
+                setConnInfo('Realtime odpojeno, připojuji...');
+                if (!wsReconnectTimer) {
+                    wsReconnectTimer = setTimeout(() => {
+                        wsReconnectTimer = null;
+                        initRealtime();
+                    }, 2500);
                 }
-            });
+            };
 
-            ch.on('broadcast', { event: 'chat' }, ({ payload }) => {
-                if (!payload || (!payload.text && !payload.mediaUrl)) return;
-                addChatMessage(payload);
-            });
-
-            ch.on('broadcast', { event: 'reaction' }, ({ payload }) => {
-                if (!payload || !payload.emoji) return;
-                spawnReaction(payload.emoji, payload.name);
-            });
-
-            ch.subscribe(async status => {
-                if (status === 'SUBSCRIBED') {
-                    state.connected = true;
-                    await updatePresence();
-                    updateUiControls();
-                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-                    state.connected = false;
-                    updateUiControls();
-                    setConnInfo('Realtime odpojeno');
-                }
+            ws.addEventListener('close', onDisconnect);
+            ws.addEventListener('error', () => {
+                try { ws.close(); } catch {}
             });
         }
 
